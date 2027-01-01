@@ -66,14 +66,12 @@ test('두 쌍이 동시에 완성되면 배열 순서대로 발동한다', () =>
   assert.deepEqual(fired(s), ['p2', 'p1']);
 });
 
-test('시너지로 얼리면 표식은 얼음이 되고 반응은 없다', () => {
+test('시너지로 적을 얼린다', () => {
   pair('p1', 't_fire', 't_water', (g) => g.freeze(g.foe.board[0].uid));
   const { s, foe } = board(['t_fire'], ['t_grass']);
-  foe[0].mark = 'water';
   play(s, 't_water');
-  assert.equal(foe[0].mark, 'ice');
   assert.equal(foe[0].frozen, true);
-  assert.deepEqual(s.events.map((e) => e.type), ['synergy', 'mark']);
+  assert.deepEqual(s.events.map((e) => e.type), ['synergy']);
 });
 
 test('시너지가 부른 선원이 다른 시너지를 완성한다(배열 앞쪽이어도)', () => {

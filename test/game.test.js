@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { CARDS, FACTIONS } from '../src/cards.js';
 import { ATTRS } from '../src/attrs.js';
 import { RECOMMENDED } from '../src/decks.js';
-import { mainsOf, poolFor, validateDeck, fillDeck } from '../src/deck.js';
+import { mainsOf, poolFor, validateDeck, fillDeck, autoDeck, swapCard } from '../src/deck.js';
 import { createGame, applyAction } from '../src/engine.js';
 import { aiNextAction } from '../src/ai.js';
 import { seeded } from './helpers.js';
@@ -123,6 +123,52 @@ test('모든 해적단 쌍의 AI 대전이 끝까지 간다', () => {
       const err = applyAction(s, aiNextAction(s, 'hard'));
       assert.equal(err, null, `${a} vs ${b}`);
       assert.ok(++steps < 3000, `${a} vs ${b} 끝나지 않음`);
+    }
+  }
+});
+
+test('autoDeck은 메인만 고르면 바로 쓸 수 있는 추천 덱을 준다', () => {
+  for (const main of Object.keys(RECOMMENDED)) {
+    const deck = autoDeck(main);
+    assert.deepEqual(deck, recommended(main));
+    assert.deepEqual(validateDeck(deck), [], main);
+    const before = structuredClone(RECOMMENDED[main]);
+    deck.cards.coin = 1;
+    assert.deepEqual(RECOMMENDED[main], before, '추천 덱 원본은 그대로다');
+  }
+});
+
+test('swapCard는 칸 자리와 장수를 그대로 두고 카드만 바꾼다', () => {
+  const main = mainsOf('flame')[0];
+  const deck = { id: 'd1', name: '내 덱', ...autoDeck(main) };
+  const before = structuredClone(deck);
+  const ids = Object.keys(deck.cards);
+  const to = poolFor('flame').find((id) => !deck.cards[id]);
+  const next = swapCard(deck, ids[1], to);
+  assert.deepEqual(Object.keys(next.cards), ids.map((id, i) => (i === 1 ? to : id)));
+  assert.equal(next.cards[to], deck.cards[ids[1]]);
+  assert.deepEqual([next.id, next.name, next.main], ['d1', '내 덱', main]);
+  assert.deepEqual(deck, before, '원래 덱은 바뀌지 않는다');
+});
+
+test('swapCard는 넣을 수 없는 카드면 덱을 그대로 돌려준다', () => {
+  const main = mainsOf('flame')[0];
+  const deck = autoDeck(main);
+  const [a, b] = Object.keys(deck.cards);
+  const free = poolFor('flame').find((id) => !deck.cards[id]);
+  const foreign = poolFor('deep').find((id) => !poolFor('flame').includes(id));
+  for (const to of [a, b, main, foreign, 'coin', '없는카드', 'toString', undefined]) assert.equal(swapCard(deck, a, to), deck, String(to));
+  for (const from of [free, main, '없는카드', 'toString']) assert.equal(swapCard(deck, from, poolFor('flame').find((id) => !deck.cards[id] && id !== from)), deck, from);
+});
+
+test('아무 카드나 백 번씩 바꿔도 늘 규칙에 맞는 덱이다', () => {
+  const rng = seeded(11);
+  const pick = (list) => list[Math.floor(rng() * list.length)];
+  for (const main of Object.keys(RECOMMENDED)) {
+    let deck = autoDeck(main);
+    for (let i = 0; i < 100; i++) {
+      deck = swapCard(deck, pick(Object.keys(deck.cards)), pick(Object.keys(CARDS)));
+      assert.deepEqual(validateDeck(deck), []);
     }
   }
 });

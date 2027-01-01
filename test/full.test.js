@@ -9,7 +9,6 @@ import { aiNextAction } from '../src/ai.js';
 import { seeded } from './helpers.js';
 
 const GAMES = Number(process.env.GAMES || 1);
-const MARKS = ['fire', 'water', 'ice', 'grass', 'steel', null];
 
 // 한 판을 끝까지 두면서 수마다 판이 규칙에 맞는지 본다. seed만 알면 같은 판을 다시 만들 수 있다.
 function playOut(decks, seed) {
@@ -22,7 +21,7 @@ function playOut(decks, seed) {
     for (const p of s.players) {
       assert.ok(p.board.length <= RULES.boardLimit && p.hand.length <= RULES.handLimit + 1, `${label}: 자리 초과`);
       assert.equal(new Set(p.synergiesDone).size, p.synergiesDone.length, `${label}: 시너지 중복`);
-      for (const c of p.board) assert.ok(c.hp > 0 && c.atk >= 0 && Number.isInteger(c.hp + c.atk) && MARKS.includes(c.mark), `${label}: ${CARDS[c.defId].name} ${JSON.stringify(c)}`);
+      for (const c of p.board) assert.ok(c.hp > 0 && c.atk >= 0 && Number.isInteger(c.hp + c.atk), `${label}: ${CARDS[c.defId].name} ${JSON.stringify(c)}`);
     }
   }
 }

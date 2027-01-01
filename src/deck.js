@@ -49,3 +49,12 @@ export function fillDeck(deck) {
   for (const id of poolFor(deck.faction).sort((a, b) => CARDS[a].cost - CARDS[b].cost)) fillTo(id, MAX_COPIES);
   return next;
 }
+
+// 메인 하나로 바로 완성한 추천 덱.
+export const autoDeck = (mainId) => ({ faction: CARDS[mainId].faction, main: mainId, cards: { ...RECOMMENDED[mainId].cards } });
+
+// 덱의 fromId를 모두 빼고 같은 장수의 toId를 그 자리에 넣은 새 덱. 바꿀 수 없으면(넣을 수 없거나 이미 든 카드) 받은 덱을 그대로 돌려준다.
+export function swapCard(deck, fromId, toId) {
+  if (!has(deck.cards, fromId) || has(deck.cards, toId) || !fits(toId, deck.faction)) return deck;
+  return { ...deck, cards: Object.fromEntries(Object.entries(deck.cards).map(([id, n]) => [id === fromId ? toId : id, n])) };
+}
