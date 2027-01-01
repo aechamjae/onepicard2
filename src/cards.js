@@ -2,7 +2,7 @@
 // target: 'foeCrew' | 'allyCrew' — 내기 전에 대상을 골라야 하는 카드.
 // attr: 자체 속성(attrs.js). tier: 'main' | 'unique' | 'common' | 'token'. faction: main·unique는 필수.
 // ai: 전술 카드의 사용 판단 (me, foe) => 대상 uid | true(대상 없음) | false(쓰지 않는다).
-import { RULES } from './engine.js'; // engine.js도 이 파일을 불러오므로 함수 안에서만 쓴다
+import { RULES, strongBonus } from './engine.js'; // engine.js도 이 파일을 불러오므로 함수 안에서만 쓴다
 
 export const KEYWORDS = {
   charge: { name: '돌격', desc: '낸 턴에 바로 공격할 수 있다.' },
@@ -51,7 +51,9 @@ export function strongest(list, score) {
 }
 
 // 적 하나를 고르는 전술: n 피해로 쓰러뜨릴 수 있는 가장 좋은 적, 없으면 공격력 4 이상인 적.
-const killOrBig = (foe, n) => strongest(foe.board.filter((c) => dmg(n, c) >= c.hp), value) || strongest(foe.board.filter((c) => c.atk >= 4), (c) => c.atk);
+// 적 하나를 고르는 카드 id가 c에게 실제로 주는 피해(상성 +2 포함)
+const hitBy = (id, n, c) => dmg(n + strongBonus(id, c), c);
+const killOrBig = (foe, id, n) => strongest(foe.board.filter((c) => hitBy(id, n, c) >= c.hp), value) || strongest(foe.board.filter((c) => c.atk >= 4), (c) => c.atk);
 // 공격력이 가장 높은 적 선원. 안개·잠항 중이면 뺀다. 없으면 undefined.
 export const topFoe = (g) => g.foe.board.filter((c) => !c.stealth && !c.submerged).sort((a, b) => b.atk - a.atk)[0];
 // 서로 다른 무작위 적 선원 n명의 uid. 적이 모자라면 있는 만큼.
@@ -77,7 +79,7 @@ export const CARDS = {
     name: '화염병', attr: 'fire', tier: 'common', type: 'tactic', cost: 1, art: '🍾', target: 'foeCrew',
     text: '적 선원 하나에게 1 피해를 주고 불을 붙인다.',
     effect: (g, t) => { g.damageCrew(t, 1); g.burn(t); },
-    ai: (me, foe) => strongest(foe.board, value),
+    ai: (me, foe) => strongest(foe.board, (c) => value(c) + strongBonus('firebomb', c)),
   },
   skewer: {
     name: '숯불 꼬치꾼', attr: 'fire', tier: 'common', type: 'crew', cost: 2, atk: 2, hp: 2, art: '🍡',
@@ -88,7 +90,7 @@ export const CARDS = {
     name: '포격', attr: 'fire', tier: 'common', type: 'tactic', cost: 2, art: '💥', target: 'foeCrew',
     text: '적 선원 하나에게 3 피해.',
     effect: (g, t) => g.damageCrew(t, 3),
-    ai: (me, foe) => killOrBig(foe, 3),
+    ai: (me, foe) => killOrBig(foe, 'cannon', 3),
   },
   fuse: { name: '도화선잡이', attr: 'fire', tier: 'common', type: 'crew', cost: 3, atk: 3, hp: 3, art: '💣', keywords: ['charge'], text: '' },
   volcano: {
@@ -98,11 +100,11 @@ export const CARDS = {
     ai: (me, foe) => foe.board.some((c) => c.burning),
   },
   grill: {
-    name: '화로 수호자', attr: 'fire', tier: 'common', type: 'crew', cost: 3, atk: 2, hp: 3, art: '♨️', keywords: ['guard'],
+    name: '화로 수호자', attr: 'fire', tier: 'common', type: 'crew', cost: 3, atk: 2, hp: 2, art: '♨️', keywords: ['guard'],
     text: '등장: 무작위 적 선원에게 불을 붙인다.',
     onPlay: (g) => { const t = g.randomFoeCrew(); if (t) g.burn(t.uid); },
   },
-  twinflame: { name: '불쇼 웍잡이', attr: 'fire', tier: 'common', type: 'crew', cost: 4, atk: 3, hp: 4, art: '🥘', keywords: ['double', 'scorch'], text: '' },
+  twinflame: { name: '불쇼 웍잡이', attr: 'fire', tier: 'common', type: 'crew', cost: 4, atk: 2, hp: 5, art: '🥘', keywords: ['double', 'scorch'], text: '' },
   hotpot: {
     name: '펄펄 끓는 냄비', attr: 'fire', tier: 'common', type: 'tactic', cost: 4, art: '🍲',
     text: '모든 적 선원에게 1 피해를 주고 불을 붙인다.',
@@ -125,12 +127,12 @@ export const CARDS = {
     name: '술통 굴리기', attr: 'water', tier: 'common', type: 'tactic', cost: 1, art: '🛢️', target: 'foeCrew',
     text: '적 선원 하나에게 1 피해. 카드 1장을 뽑는다.',
     effect: (g, t) => { g.damageCrew(t, 1); g.draw(1); },
-    ai: (me, foe) => strongest(foe.board, (c) => (c.hp <= 1 ? 10 : 0) + c.atk),
+    ai: (me, foe) => strongest(foe.board, (c) => (hitBy('barrel', 1, c) >= c.hp ? 10 : 0) + c.atk + strongBonus('barrel', c)),
   },
   sentinel: { name: '집게발 파수꾼', attr: 'water', tier: 'common', type: 'crew', cost: 2, atk: 2, hp: 3, art: '🦀', keywords: ['guard'], text: '' },
   fogscout: { name: '안개 척후병', attr: 'water', tier: 'common', type: 'crew', cost: 2, atk: 3, hp: 2, art: '🌫️', keywords: ['stealth'], text: '' },
   anchor: {
-    name: '닻 내리기', attr: 'water', tier: 'common', type: 'tactic', cost: 2, art: '⚓', target: 'foeCrew',
+    name: '닻 내리기', attr: 'water', tier: 'common', type: 'tactic', cost: 2, art: '⚓', target: 'foeCrew', noDamage: true,
     text: '적 선원 하나는 다음 턴에 공격할 수 없다. 카드 1장을 뽑는다.',
     effect: (g, t) => { g.freeze(t, 'anchor'); g.draw(1); },
     ai: (me, foe) => strongest(foe.board.filter((c) => c.atk >= 3), (c) => c.atk),
@@ -160,14 +162,14 @@ export const CARDS = {
     name: '고드름 투척', attr: 'ice', tier: 'common', type: 'tactic', cost: 1, art: '🧊', target: 'foeCrew',
     text: '적 선원 하나에게 2 피해. 얼어붙은 선원이면 대신 4 피해.',
     effect: (g, t) => { const c = g.foe.board.find((c) => c.uid === t); if (c) g.damageCrew(t, c.frozen ? 4 : 2); },
-    ai: (me, foe) => strongest(foe.board.filter((c) => dmg(c.frozen ? 4 : 2, c) >= c.hp), value) || strongest(foe.board.filter((c) => c.frozen), value),
+    ai: (me, foe) => strongest(foe.board.filter((c) => hitBy('icicle', c.frozen ? 4 : 2, c) >= c.hp), value) || strongest(foe.board.filter((c) => c.frozen), value),
   },
   sleddog: { name: '썰매개', attr: 'ice', tier: 'common', type: 'crew', cost: 2, atk: 3, hp: 2, art: '🐺', keywords: ['charge'], text: '' },
   icetrap: {
     name: '얼음 덫', attr: 'ice', tier: 'common', type: 'tactic', cost: 2, art: '🪤', target: 'foeCrew',
     text: '적 선원 하나에게 3 피해를 주고 얼린다.',
     effect: (g, t) => { g.damageCrew(t, 3); g.freeze(t); },
-    ai: (me, foe) => strongest(foe.board.filter((c) => c.atk >= 3), (c) => c.atk),
+    ai: (me, foe) => strongest(foe.board.filter((c) => c.atk >= 3 || hitBy('icetrap', 3, c) >= c.hp), (c) => c.atk + strongBonus('icetrap', c)),
   },
   icefisher: {
     name: '얼음 낚시꾼', attr: 'ice', tier: 'common', type: 'crew', cost: 3, atk: 2, hp: 3, art: '🎣',
@@ -187,7 +189,7 @@ export const CARDS = {
 
   // ── 공용 ⚡ 번개 ──
   parrot: { name: '앵무새 정찰병', attr: 'bolt', tier: 'common', type: 'crew', cost: 1, atk: 2, hp: 1, art: '🦜', keywords: ['charge'], text: '' },
-  shipcat: { name: '뱃고양이', attr: 'bolt', tier: 'common', type: 'crew', cost: 1, atk: 1, hp: 1, art: '🐱', keywords: ['stealth'], text: '' },
+  shipcat: { name: '뱃고양이', attr: 'bolt', tier: 'common', type: 'crew', cost: 1, atk: 1, hp: 2, art: '🐱', keywords: ['stealth'], text: '' },
   lookout: {
     name: '망루 감시병', attr: 'bolt', tier: 'common', type: 'crew', cost: 2, atk: 1, hp: 2, art: '🔭',
     text: '등장: 카드 1장을 뽑는다.',
@@ -212,9 +214,9 @@ export const CARDS = {
     effect: (g, t) => { g.buff(t, 2, 0); g.ready(t); },
     ai: (me, foe) => strongest(me.board.filter((c) => !c.canAttack && !c.frozen), (c) => c.atk) || (foe.hull <= 6 && strongest(me.board, (c) => c.atk)),
   },
-  twins: { name: '칼춤 남매', attr: 'bolt', tier: 'common', type: 'crew', cost: 4, atk: 1, hp: 5, art: '👯', keywords: ['double'], text: '' },
+  twins: { name: '칼춤 남매', attr: 'bolt', tier: 'common', type: 'crew', cost: 4, atk: 2, hp: 4, art: '👯', keywords: ['double'], text: '' },
   thunderdrum: {
-    name: '천둥 북잡이', attr: 'bolt', tier: 'common', type: 'crew', cost: 4, atk: 3, hp: 4, art: '🥁',
+    name: '천둥 북잡이', attr: 'bolt', tier: 'common', type: 'crew', cost: 4, atk: 4, hp: 4, art: '🥁',
     text: '등장: 무작위 적 선원에게 1 피해.',
     onPlay: (g) => { const t = g.randomFoeCrew(); if (t) g.damageCrew(t.uid, 1); },
   },
@@ -230,7 +232,7 @@ export const CARDS = {
     name: '바나나 껍질', attr: 'grass', tier: 'common', type: 'tactic', cost: 1, art: '🥴', target: 'foeCrew',
     text: '적 선원 하나에게 1 피해. 그 선원은 미끄러져 다음 턴에 공격할 수 없다.',
     effect: (g, t) => { g.damageCrew(t, 1); g.freeze(t, 'slip'); },
-    ai: (me, foe) => strongest(foe.board.filter((c) => c.atk >= 3), (c) => c.atk),
+    ai: (me, foe) => strongest(foe.board.filter((c) => c.atk >= 3), (c) => c.atk + strongBonus('bananapeel', c)),
   },
   herbalist: {
     name: '약초 채집꾼', attr: 'grass', tier: 'common', type: 'crew', cost: 2, atk: 2, hp: 3, art: '🧑‍🌾',
@@ -245,7 +247,7 @@ export const CARDS = {
     ai: (me) => me.board.length >= 2,
   },
   vine: {
-    name: '덩굴 그네꾼', attr: 'grass', tier: 'common', type: 'crew', cost: 3, atk: 3, hp: 3, art: '🌿', keywords: ['sneak'],
+    name: '덩굴 그네꾼', attr: 'grass', tier: 'common', type: 'crew', cost: 3, atk: 2, hp: 3, art: '🌿', keywords: ['sneak'],
     text: '등장: 무작위 적 선원에게 1 피해.',
     onPlay: (g) => { const t = g.randomFoeCrew(); if (t) g.damageCrew(t.uid, 1); },
   },
@@ -258,7 +260,7 @@ export const CARDS = {
   },
   gorilla: { name: '철주먹 고릴라', attr: 'grass', tier: 'common', type: 'crew', cost: 4, atk: 4, hp: 6, art: '🦍', text: '' },
   orangutan: {
-    name: '오랑우탄 장로', attr: 'grass', tier: 'common', type: 'crew', cost: 5, atk: 3, hp: 6, art: '🦧',
+    name: '오랑우탄 장로', attr: 'grass', tier: 'common', type: 'crew', cost: 5, atk: 3, hp: 5, art: '🦧',
     text: '등장: 꼬마 원숭이(1/1 돌격) 1마리를 부르고, 다른 아군 선원 모두 체력 +1.',
     onPlay: (g, self) => { g.summon('monkey', 1); g.buffAll(0, 1); g.buff(self.uid, 0, -1); },
   },
@@ -356,7 +358,7 @@ export const CARDS = {
     onPlay: (g) => g.healShip(3),
   },
   flotsam: {
-    name: '플로섬과 젯섬', attr: 'bolt', tier: 'main', faction: 'deep', type: 'crew', cost: 6, atk: 5, hp: 6, art: '⚡', keywords: ['double'],
+    name: '플로섬과 젯섬', attr: 'bolt', tier: 'main', faction: 'deep', type: 'crew', cost: 6, atk: 6, hp: 7, art: '⚡', keywords: ['double'],
     text: '바다 마녀를 따르는 전기뱀장어 두 마리.',
   },
   abyss: {
@@ -544,7 +546,7 @@ export const CARDS = {
 
   // ── ⚙️ 태엽 기계단 ──
   vegapunk: {
-    name: '베가펑크', attr: 'steel', tier: 'main', faction: 'clock', type: 'crew', cost: 4, atk: 4, hp: 5, art: '🧠',
+    name: '베가펑크', attr: 'steel', tier: 'main', faction: 'clock', type: 'crew', cost: 4, atk: 4, hp: 4, art: '🧠',
     text: '천재 과학자. 등장: 아군 성장 선원 모두 공격력 +1, 체력 +1.',
     onPlay: (g) => g.me.board.filter((c) => hasKw(c, 'grow')).forEach((c) => g.buff(c.uid, 1, 1)),
   },
@@ -652,7 +654,7 @@ export const FACTIONS = {
     emblem: '⚗️',
     desc: '등가교환형. 손패를 바쳐 카드를 강화하고, 연금술사와 동료들이 함께 싸운다.',
     skill: {
-      name: '손뼉 연성', art: '🏛️', cost: 3, summons: true, discards: true,
+      name: '손뼉 연성', art: '🏛️', cost: 2, summons: true, discards: true,
       text: '손패에서 가장 싼 카드 1장을 버리고 돌벽(0/3 수호)을 세운다. 카드 1장을 뽑는다.',
       effect: (g) => { if (g.exchange()) { g.summon('stonewall', 1); g.draw(1); } },
     },

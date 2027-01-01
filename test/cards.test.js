@@ -64,7 +64,7 @@ test('시너지는 모두 선원끼리이고 이름이 겹치지 않는다', () 
 });
 
 test('메인마다 시너지 짝이 하나씩 있고, 해적단 안에서 겹치지 않는다', () => {
-  const pairs = SYNERGIES.filter((x) => CARDS[x.a].tier === 'main'); // 공용끼리 10쌍은 튜토리얼이 새로 바뀌면 뺀다
+  const pairs = SYNERGIES;
   assert.deepEqual(pairs.map((x) => x.a).sort(), tier('main').sort());
   assert.equal(pairs.length, 30);
   for (const x of pairs) assert.ok(poolFor(CARDS[x.a].faction).includes(x.b), x.id);
@@ -314,5 +314,16 @@ test('같은 해적단의 추천 덱끼리 15장 이상 다르다', () => {
     const [x, y] = [RECOMMENDED[a].cards, RECOMMENDED[b].cards];
     const same = Object.keys(x).reduce((n, id) => n + Math.min(x[id], y[id] ?? 0), 0);
     assert.ok(29 - same >= 15, `${a} ${b} 겹침 ${same}`);
+  }
+});
+
+test('고르는 전술의 AI는 상성 +2까지 세어 잡을 수 있는 적을 고른다', () => {
+  const cases = { cannon: ['t_steel', 't_fire', 5], barrel: ['t_fire', 't_steel', 3], icicle: ['t_grass', 't_fire', 4], icetrap: ['t_grass', 't_fire', 5] };
+  for (const [id, [weak, other, hp]] of Object.entries(cases)) {
+    const { s, foe } = board([], [other, weak]);
+    foe.forEach((c) => { c.hp = hp; });
+    assert.equal(CARDS[id].ai(s.players[0], s.players[1]), foe[1].uid, id);
+    play(s, id, foe[1]);
+    assert.ok(!s.players[1].board.includes(foe[1]), `${id} 처치`);
   }
 });

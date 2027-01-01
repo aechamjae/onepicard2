@@ -1,8 +1,8 @@
 // 모든 해적단 쌍(nC2)을 추천 덱으로 선후공 번갈아 N판씩 붙여 밸런스를 잰다.
 // 사용: node tools/matchups.js [쌍마다 판수=200] [--write] [--mono]
 // --write: 결과를 src/matchups.js에 저장해 게임 안 📊 승률·상성 화면에 보여 준다.
-// --mono: 한 속성 공용 카드만으로 짠 덱 6개를 모든 추천 덱과 붙인다. 55%를 넘으면 반응의 의미가 없는 것이니 원인을 찾는다.
-// 목표: 해적단 48~52%, 상성 70% 이하, 메인 45~55%, 판당 반응 3~8번, 반응마다 전체의 3% 이상.
+// --mono: 한 속성 공용 카드만으로 짠 덱 6개를 모든 추천 덱과 붙인다. 55%를 넘으면 속성을 섞을 이유가 없는 것이니 원인을 찾는다.
+// 목표: 해적단 48~52%, 상성 70% 이하, 메인 45~55%, 강한 공격(상성 +2)은 목표 없이 판당 횟수만 잰다.
 // 판수가 적으면 오차가 크다(해적단 쌍 하나에 300판이면 ±3%). 2000판으로 확인한다.
 import { writeFileSync } from 'node:fs';
 import { availableParallelism } from 'node:os';
@@ -10,7 +10,7 @@ import { Worker, isMainThread, parentPort, workerData } from 'node:worker_thread
 import { createGame, applyAction } from '../src/engine.js';
 import { aiNextAction } from '../src/ai.js';
 import { CARDS, FACTIONS } from '../src/cards.js';
-import { ATTRS, REACTIONS } from '../src/attrs.js';
+import { ATTRS } from '../src/attrs.js';
 import { SYNERGIES } from '../src/synergies.js';
 import { mainsOf } from '../src/deck.js';
 import { RECOMMENDED } from '../src/decks.js';
@@ -32,7 +32,7 @@ function playOut(first, second) {
     const err = applyAction(s, aiNextAction(s, 'insight'));
     if (err) throw new Error(`AI가 잘못된 행동: ${err}`);
     if (steps > 3000) throw new Error('게임이 끝나지 않음');
-    for (const e of s.events) if (e.type === 'reaction') seen[e.id] = (seen[e.id] || 0) + 1;
+    for (const e of s.events) if (e.type === 'strong') seen[e.attr] = (seen[e.attr] || 0) + 1;
   }
   return { winner: s.winner, turns: s.turn, seen, syn: s.players.map((p) => p.synergiesDone) };
 }
@@ -97,8 +97,8 @@ if (!isMainThread) {
     const skew = ids.flatMap((a) => ids.filter((b) => a !== b && vs(a, b) > 0.7).map((b) => `${FACTIONS[a].name} > ${FACTIONS[b].name} ${pct(vs(a, b))}`));
     console.log(skew.length ? `70% 넘는 상성: ${skew.join(', ')}` : '70% 넘는 상성 없음');
     const total = Object.values(seen).reduce((x, y) => x + y, 0);
-    console.log(`선공 승률 ${pct(first / res.length, 1)} · 평균 ${(turns / res.length).toFixed(1)}턴 · 판당 반응 ${(total / res.length).toFixed(2)}번${mark(total / res.length >= 3 && total / res.length <= 8)}`);
-    console.log(Object.keys(REACTIONS).map((id) => `${REACTIONS[id].name} ${pct((seen[id] || 0) / total, 1)}${(seen[id] || 0) / total < 0.03 ? '!' : ''}`).join(' · '));
+    console.log(`선공 승률 ${pct(first / res.length, 1)} · 평균 ${(turns / res.length).toFixed(1)}턴 · 판당 강한 공격 ${(total / res.length).toFixed(2)}번`);
+    console.log(Object.keys(ATTRS).map((a) => `${ATTRS[a].icon} ${pct((seen[a] || 0) / total, 1)}`).join(' · '));
 
     if (args.includes('--write')) {
       const round = (x) => Math.round(x * 1000) / 1000;
