@@ -55,7 +55,10 @@ isStrong(attr, targetAttr)            // → boolean. 어느 쪽이든 null이�
 // engine.js
 RULES.strongDamage = 2
 strongBonus(source, target)           // → 2 | 0. 엔진, 화면 미리보기, AI가 모두 이것을 쓴다
+                                      // source: 갑판의 선원(공격) 또는 손패 카드·defId(적 하나를 고르는 카드). target: 적 선원
 state.events                          // { type: 'strong', uid, attr } | { type: 'synergy', id, uids }
+// cards.js
+noDamage: true                        // target이 foeCrew인데 피해를 주지 않는 카드(닻 내리기)에 적는다. 미리보기에 +2가 뜨지 않게 한다
 // deck.js
 autoDeck(mainId)                      // → 추천 덱으로 완성한 { faction, main, cards }
 swapCard(deck, fromId, toId)          // → 같은 장수로 바꾼 새 덱. 넣을 수 없는 카드면 deck 그대로

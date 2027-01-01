@@ -114,7 +114,7 @@ test('시너지 효과는 어떤 판에서도 오류가 나지 않는다', () =>
 // ── 카드 글의 숫자와 실제 효과 ──
 // 적 셋(2/10)과 아군 둘(2/10)이 있는 판에 카드를 내고, 달라진 값을 모두 모은다. 적지 않은 값은 0이어야 한다.
 function effectOf(id, setup = () => {}) {
-  const { s, me: mine, foe: theirs } = board(['t_steel', 't_steel'], ['t_fire', 't_fire', 't_fire']);
+  const { s, me: mine, foe: theirs } = board(['t_steel', 't_steel'], ['t_ice', 't_ice', 't_ice']); // 얼음에 강한 고르는 전술은 없어 +2가 섞이지 않는다
   const [me, foe] = [[...mine], [...theirs]]; // 갑판 배열은 카드를 내면 바뀌므로 처음 있던 선원만 따로 둔다
   s.players[0].hull = 10;
   setup(me, foe, s);
@@ -253,7 +253,7 @@ test('에레키블은 🌿가 묻은 적만 친다', () => {
   foe[0].mark = 'grass';
   play(s, 'electivire');
   assert.equal(foe[0].hp, 8);
-  assert.equal(foe[1].hp, 8, '벼락이 옆으로 튄다');
+  assert.equal(foe[1].hp, 10);
 });
 test('베가펑크와 태엽 재감기는 성장 선원만 키운다', () => {
   const { s, me } = board(['windup', 't_fire'], []);

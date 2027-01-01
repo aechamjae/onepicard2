@@ -22,32 +22,28 @@ const turn = (s, level = 'hard') => {
   return acts;
 };
 
-test('물을 먼저 묻히고 번개로 감전시켜 양옆을 함께 잡는다', () => {
-  const guard = def('t_guard', { attr: 'grass', keywords: ['guard'] });
-  for (const mine of [['t_bolt', 't_water'], ['t_water', 't_bolt']]) {
-    const { s, me, foe } = setup(mine, ['t_grass', guard, 't_grass']);
-    foe[0].hp = foe[2].hp = 1;
-    const [water, bolt] = ['t_water', 't_bolt'].map((id) => me.find((c) => c.defId === id));
-    const acts = turn(s);
-    assert.deepEqual(acts.slice(0, 2), [water, bolt].map((c) => ({ type: 'attack', attacker: c.uid, target: foe[1].uid })));
-    assert.equal(s.players[1].board.length, 1);
-  }
-});
-
-test('융해 피해까지 셈해서 체력 4인 적을 잡는다', () => {
+test('+2까지 셈해서 체력 4인 적을 잡는다', () => {
   for (const level of ['hard', 'insight']) {
-    const { s, me, foe } = setup(['t_fire'], ['t_grass']);
-    Object.assign(foe[0], { mark: 'ice', hp: 4, atk: 4 });
+    const { s, me, foe } = setup(['t_fire'], ['t_steel']);
+    Object.assign(foe[0], { hp: 4, atk: 4 });
     assert.deepEqual(aiNextAction(s, level), { type: 'attack', attacker: me[0].uid, target: foe[0].uid });
   }
 });
 
-test('빙결로 센 적의 다음 공격을 막는다', () => {
-  const { s, me, foe } = setup(['t_ice'], [def('t_big', { atk: 9, hp: 12 })]);
-  me[0].hp = me[0].maxHp = 12;
-  foe[0].mark = 'water';
-  s.players[0].hull = 9;
-  assert.deepEqual(aiNextAction(s, 'hard'), { type: 'attack', attacker: me[0].uid, target: foe[0].uid });
+test('수호 둘을 깎을 때 선원마다 자기가 강한 쪽을 친다', () => {
+  for (const mine of [['t_water', 't_fire'], ['t_fire', 't_water']]) {
+    const { s, me, foe } = setup(mine, [def('t_gs', { attr: 'steel', atk: 1, hp: 4, keywords: ['guard'] }), def('t_gf', { attr: 'fire', atk: 1, hp: 4, keywords: ['guard'] })]);
+    const hits = turn(s).filter((a) => a.type === 'attack').map((a) => [me.find((c) => c.uid === a.attacker).defId, a.target]);
+    assert.deepEqual(hits.sort(), [['t_fire', foe[0].uid], ['t_water', foe[1].uid]]);
+    assert.equal(s.players[1].board.length, 0);
+  }
+});
+
+test('고르는 전술도 강한 적에게 써서 잡는다', () => {
+  const { s, foe } = setup([], ['t_grass', 't_fire']);
+  for (const c of foe) Object.assign(c, { atk: 4, hp: 3 });
+  s.players[0].hand = [{ uid: 900001, defId: def('z_shot', { type: 'tactic', attr: 'water', target: 'foeCrew', effect: (g, t) => g.damageCrew(t, 1), ai: () => true }) }];
+  assert.deepEqual(aiNextAction(s, 'hard'), { type: 'play', handIndex: 0, target: foe[1].uid });
 });
 
 test('생각하는 동안 실제 판은 바뀌지 않는다', () => {
@@ -57,10 +53,8 @@ test('생각하는 동안 실제 판은 바뀌지 않는다', () => {
   try {
     for (const level of ['hard', 'insight']) {
       const { s, foe } = board(['t_steel', 't_water', 't_bolt'], [guard, 't_grass']);
-      foe[0].mark = 'ice';
-      foe[1].mark = 'water';
       s.players[0].hand = [{ uid: 900001, defId: 't_fire' }, { uid: 900002, defId: 'z_ice' }, { uid: 900003, defId: grant }];
-      s.events = [{ type: 'mark', uid: 1, attr: 'fire' }];
+      s.events = [{ type: 'strong', uid: 1, attr: 'fire' }];
       const { rng, ...rest } = s;
       const before = structuredClone(rest);
       aiNextAction(s, level);
