@@ -53,12 +53,7 @@ test('메인과 고유는 해적단마다 5종이고 해적단 속성 안에 있
   }
 });
 
-const isCommon = (id) => CARDS[id]?.tier === 'common';
-const commonPairs = SYNERGIES.filter((x) => isCommon(x.a) && isCommon(x.b));
-
-test('공용끼리 시너지 10쌍: 모두 선원이고 서로 다른 속성이 6쌍 이상', () => {
-  assert.equal(commonPairs.length, 10);
-  assert.ok(commonPairs.filter((x) => CARDS[x.a].attr !== CARDS[x.b].attr).length >= 6);
+test('시너지는 모두 선원끼리이고 이름이 겹치지 않는다', () => {
   assert.equal(new Set(SYNERGIES.map((x) => x.id)).size, SYNERGIES.length);
   assert.equal(new Set(SYNERGIES.map((x) => x.name)).size, SYNERGIES.length);
   for (const x of SYNERGIES) {
@@ -69,20 +64,21 @@ test('공용끼리 시너지 10쌍: 모두 선원이고 서로 다른 속성이 
 });
 
 test('메인마다 시너지 짝이 하나씩 있고, 해적단 안에서 겹치지 않는다', () => {
-  const pairs = SYNERGIES.filter((x) => !commonPairs.includes(x));
+  const pairs = SYNERGIES.filter((x) => CARDS[x.a].tier === 'main'); // 공용끼리 10쌍은 튜토리얼이 새로 바뀌면 뺀다
   assert.deepEqual(pairs.map((x) => x.a).sort(), tier('main').sort());
   assert.equal(pairs.length, 30);
   for (const x of pairs) assert.ok(poolFor(CARDS[x.a].faction).includes(x.b), x.id);
   for (const f of Object.keys(FACTIONS)) assert.equal(new Set(pairs.filter((x) => CARDS[x.a].faction === f).map((x) => x.b)).size, 5, f);
 });
 
-test('추천 덱: 메인마다 하나, 규칙 통과, 비용 2 이하 8장 이상, 짝 2장 이상', () => {
+test('추천 덱: 메인마다 하나, 규칙 통과, 10종(3장씩, 한 종만 2장), 비용 2 이하 8장 이상, 짝 3장', () => {
   assert.equal(tier('main').length, 30);
   assert.deepEqual(Object.keys(RECOMMENDED).sort(), tier('main').sort());
   for (const [main, { cards }] of Object.entries(RECOMMENDED)) {
     assert.deepEqual(validateDeck({ faction: CARDS[main].faction, main, cards }), [], main);
     assert.ok(Object.entries(cards).reduce((n, [id, k]) => n + (CARDS[id].cost <= 2 ? k : 0), 0) >= 8, `${main} 싼 카드`);
-    assert.ok((cards[SYNERGIES.find((x) => x.a === main)?.b] ?? 0) >= 2, `${main} 짝`);
+    assert.ok((cards[SYNERGIES.find((x) => x.a === main)?.b] ?? 0) === 3, `${main} 짝`);
+    assert.deepEqual(Object.values(cards).sort(), [2, 3, 3, 3, 3, 3, 3, 3, 3, 3], `${main} 장수`);
   }
 });
 
@@ -248,9 +244,8 @@ test('등가교환: 손패를 바쳐야 에드가 커지고 암스트롱이 모�
     assert.deepEqual(foe.map((c) => c.hp), paid ? [8, 8] : [10, 10]);
   }
 });
-test('에레키블은 🌿가 묻은 적만 친다', () => {
-  const { s, foe } = board([], ['t_fire', 't_fire']);
-  foe[0].mark = 'grass';
+test('에레키블은 풀 속성 적만 친다', () => {
+  const { s, foe } = board([], ['t_grass', 't_fire']);
   play(s, 'electivire');
   assert.equal(foe[0].hp, 8);
   assert.equal(foe[1].hp, 10);

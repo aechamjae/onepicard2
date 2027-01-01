@@ -27,8 +27,8 @@ export function cardCondition(me, foe, card) {
   const count = (f, has, none, n = list.filter(f).length) => (n ? { tone: 'ok', short: has(n), long: '' } : { tone: 'no', short: none, long: '' });
   switch (card.defId) {
     case 'electivire': {
-      const r = count((c) => c.mark === 'grass', (n) => `🌿 묻은 적 ${n}`, '🌿 묻은 적 없음');
-      r.long = r.tone === 'ok' ? '🌿가 묻은 적 선원 모두에게 2 피해.' : '🌿가 묻은 적 선원이 없어 효과가 없어요.';
+      const r = count((c) => CARDS[c.defId].attr === 'grass', (n) => `🌿 적 ${n}`, '🌿 적 없음');
+      r.long = r.tone === 'ok' ? '풀 속성 적 선원 모두에게 2 피해.' : '풀 속성 적 선원이 없어 효과가 없어요.';
       return r;
     }
     case 'diego': {
