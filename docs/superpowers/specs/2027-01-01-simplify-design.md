@@ -66,7 +66,7 @@ swapCard(deck, fromId, toId)          // → 같은 장수로 바꾼 새 덱. �
 // 없어지는 것: REACTIONS, reactionOf, crew.mark, crew.steamedTurn, 'mark'·'reaction' 이벤트
 ```
 
-①은 엔진을 바꾸면서 `REACTIONS = {}`와 `reactionOf = () => null`을 잠시 남긴다. ②와 ③이 자기 파일에서 다 지우면 ①이 마지막에 없앤다. 그래야 중간에도 게임이 켜진다.
+`REACTIONS`와 `reactionOf`는 ②와 ③이 자기 파일에서 다 지운 뒤 없앴다.
 
 저장 형식(`s2:save`)은 바꾸지 않는다.
 
