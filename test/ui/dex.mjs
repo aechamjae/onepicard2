@@ -47,7 +47,7 @@ run('도감과 전적', async ({ open, check, eq }) => {
   check('규칙에 +2와 시너지', ['+2', '시너지'].every((t) => rules.includes(t)));
   check('없어진 규칙이 남지 않았다', ['표식', '속성 반응'].every((t) => !rules.includes(t)));
   const ring = await p.locator('#rules .ring svg').getAttribute('aria-label');
-  check('규칙에 속성 고리', Object.values(ATTRS).every((a) => ring.includes(`${a.name}은 ${ATTRS[a.beats].name}에 강함`)), ring);
+  check('규칙에 속성 고리', Object.values(ATTRS).every((a) => ring.includes(`${a.name} → ${ATTRS[a.beats].name}`)), ring);
   await p.evaluate(() => document.querySelector('#rules .ring').scrollIntoView({ block: 'center' }));
   await p.shot('07-rules');
   await p.click('#rules-close');
@@ -91,10 +91,10 @@ run('도감과 전적', async ({ open, check, eq }) => {
   const m = await open({ files: data({ games: 200, date: '2026-12-31', rate, mains }) });
   await m.click('#stats-btn');
   await tab(m, 'mx');
-  eq('상성표 6×6', await m.evaluate(() => [...document.querySelectorAll('.mx tr')].slice(1).map((tr) => tr.querySelectorAll('td').length)), [6, 6, 6, 6, 6, 6]);
+  eq('상성표는 해적단 수만큼', await m.evaluate(() => [...document.querySelectorAll('.mx tr')].slice(1).map((tr) => tr.querySelectorAll('td').length)), factions.map(() => factions.length));
   await m.shot('07-matrix');
   await tab(m, 'mains');
-  eq('메인별 승률 30줄', await m.locator('#stats-body .stats-row').count(), 30);
+  eq('메인별 승률은 모든 메인', await m.locator('#stats-body .stats-row').count(), factions.flatMap(mainsOf).length);
   check('높은 순서', await m.evaluate(() => { const v = [...document.querySelectorAll('#stats-body .stats-row .num b')].map((b) => parseFloat(b.textContent)); return v.every((x, i) => !i || v[i - 1] >= x); }));
   await m.shot('07-mains');
   for (const [name, x] of [['빈 데이터', {}], ['메인 승률이 아직 없음', { games: 200, date: '2026-12-31', rate }]]) {
@@ -105,9 +105,9 @@ run('도감과 전적', async ({ open, check, eq }) => {
       const text = await e.innerText('#stats-body');
       check(`${name}: ${t}`, text.trim().length > 10 && !/undefined|NaN|Infinity/.test(text), text.slice(0, 200));
     }
-    eq(`${name}: 상성표 칸`, await e.locator('.mx td').count(), 36);
+    eq(`${name}: 상성표 칸`, await e.locator('.mx td').count(), factions.length ** 2);
     await tab(e, 'mains');
-    eq(`${name}: 메인 30줄`, await e.locator('#stats-body .stats-row').count(), 30);
+    eq(`${name}: 모든 메인`, await e.locator('#stats-body .stats-row').count(), factions.flatMap(mainsOf).length);
     eq(`${name}: 가로 넘침 없음`, await e.overflowX(), 0);
     await e.click('#stats-close'); await e.click('#dex-btn');
     eq(`${name}: 작은 화면 도감 버튼`, await e.badButtons('#dex .dex-panel'), []);

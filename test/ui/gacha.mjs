@@ -116,6 +116,7 @@ run('뽑기와 쿠폰', async ({ open, check, eq }) => {
     const at = viewport ? '667×375' : '844×390';
     eq(`${at} 가로 넘침 없음`, await m.overflowX(), 0);
     eq(`${at} 버튼 크기와 가림`, await m.badButtons('#gacha'), []);
+    check(`${at} 메인 5장과 뽑기 버튼이 한 화면에`, await m.evaluate(() => { const e = document.querySelector('#gacha .wide-panel'); e.scrollTop = 0; return e.scrollHeight <= e.clientHeight + 1; }));
     await m.shot(`02-gacha-${viewport ? 667 : 844}`);
     await m.click('#coupon-btn');
     eq(`${at} 쿠폰 버튼 크기와 가림`, await m.badButtons('#coupon'), []);

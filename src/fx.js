@@ -1526,6 +1526,45 @@ const FX = {
     });
     await wait(20);
   },
+
+  // 히어로 협회: 연속 보통 펀치 뒤에 묵직한 한 방과 충격파
+  async hero(c) {
+    const { A, B, dir, perp, aEl, tEl } = c;
+    const reach = c.dist * 0.6;
+    const near = `translate(${dir.x * reach}px,${dir.y * reach}px)`;
+    const back = `translate(${dir.x * (reach - 16)}px,${dir.y * (reach - 16)}px)`;
+    await move(aEl, [{ transform: 'none' }, { transform: `translate(${-dir.x * 10}px,${-dir.y * 10}px)`, offset: 0.35 }, { transform: near }], 170, 'ease-in');
+    const S = { x: A.x + dir.x * reach, y: A.y + dir.y * reach };
+    for (let i = 0; i < 4; i++) {
+      const o = (i % 2 ? 1 : -1) * rnd(10, 26);
+      const T = { x: B.x + perp.x * o, y: B.y + perp.y * o };
+      const from = { x: S.x + perp.x * o * 1.5, y: S.y + perp.y * o * 1.5 };
+      await phase(42, (x, t) => {
+        const p = lerpPt(from, T, t);
+        drawGlove(p.x, p.y, 13, c.ang);
+      }, EASE.in);
+      flash(T, 28, '255,240,160', 0.14);
+      spray(T, 4, { kind: 'spark', speed: [120, 320], drag: 4, life: 0.2, size: 2, color: '255,235,150', add: true });
+      hitReact(tEl, dir, 4, { flashColor: '' });
+    }
+    await move(aEl, [{ transform: near }, { transform: back }], 80);
+    move(aEl, [{ transform: back }, { transform: `translate(${dir.x * (reach + 14)}px,${dir.y * (reach + 14)}px) scale(1.08)` }], 70, 'ease-in');
+    await phase(70, (x, t) => {
+      const p = lerpPt(S, B, t);
+      drawGlove(p.x, p.y, lerp(18, 30, t), c.ang);
+    }, EASE.in);
+    flash(B, 120, '255,245,190', 0.22);
+    shockwave(B, 130, '255,235,150', 0.45);
+    shockwave(B, 76, '255,255,255', 0.3, { delay: 0.05 });
+    pow(B, 1.25, '255,225,90', '#d3261c');
+    // 주먹이 지나간 쪽으로 풍압이 뻗는다
+    spray(B, 26, { kind: 'spark', angle: c.ang, spread: 0.45, speed: [400, 900], drag: 3, life: [0.25, 0.4], size: 2.4, color: '255,255,235', add: true });
+    spray(B, 10, { kind: 'smoke', angle: c.ang, spread: 0.6, speed: [120, 340], drag: 2.5, life: [0.5, 0.8], size: 10, size1: 34, color: '235,225,200', a0: 0.5 });
+    hitReact(tEl, dir, 30, { rot: dir.x * 10 });
+    c.impact();
+    screenShake(12);
+    await move(aEl, [{ transform: near }, { transform: 'none' }], 300, 'ease-in-out');
+  },
 };
 
 export function hasAttackFx(factionId) {
@@ -1534,7 +1573,7 @@ export function hasAttackFx(factionId) {
 
 // 배율 1에서 잰, 공격 시작부터 맞는 순간까지의 시간(ms). 맞는 순간이 350ms쯤 오도록 배율을 정한다.
 // (연타할 때 답답하지 않게. 너무 빨라 보이지 않도록 배율은 0.55~1.1 사이로 묶는다.)
-const IMPACT = { rubber: 415, red: 532, deep: 383, ghost: 515, flame: 294, monkey: 505, clock: 649, swords: 416, guild: 483, surgeon: 513, merchant: 552, frost: 833, fruit: 650, zoo: 466, mush: 600, scout: 503, alchemy: 512 };
+const IMPACT = { rubber: 415, red: 532, deep: 383, ghost: 515, flame: 294, monkey: 505, clock: 649, swords: 416, guild: 483, surgeon: 513, merchant: 552, frost: 833, fruit: 650, zoo: 466, mush: 600, scout: 503, alchemy: 512, hero: 640 };
 const timeScale = (id) => clamp(350 / (IMPACT[id] || 350), 0.55, 1.1);
 
 function setup(from, to, aEl, tEl, sh) {

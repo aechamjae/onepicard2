@@ -40,6 +40,22 @@ for (const main of Object.keys(C).filter((id) => C[id].tier === 'main' && !id.st
 }`,
 };
 
+// eight: true면 아직 없는 해적단을 가짜로 끼워 8개일 때의 배치를 본다. 진짜 카드가 들어오면 아무 일도 하지 않는다.
+const EIGHT = {
+  'cards.js': `
+for (const [f, name, emblem] of [['surgeon', '잠수함 외과단', '🩺'], ['hero', '히어로 협회', '👊']]) {
+  if (FACTIONS[f]) continue;
+  FACTIONS[f] = { ...FACTIONS.deep, name, emblem, desc: '역전형. 맞고도 버티면 강해지고, 끝판에 한 방으로 끝낸다.' };
+  for (const id of Object.keys(CARDS).filter((id) => CARDS[id].faction === 'deep')) CARDS[f + '_' + id] = { ...CARDS[id], faction: f };
+}`,
+  'decks.js': `
+import { CARDS as EC } from './cards.js';
+for (const id of Object.keys(EC).filter((id) => /^(surgeon|hero)_/.test(id) && EC[id].tier === 'main')) {
+  const [, f, old] = id.match(/^(surgeon|hero)_(.*)/);
+  RECOMMENDED[id] ??= { ...RECOMMENDED[old], cards: Object.fromEntries(Object.entries(RECOMMENDED[old].cards).map(([c, n]) => [EC[c].faction ? f + '_' + c : c, n])) };
+}`,
+};
+
 // 진짜 글꼴로 보려면 FONTS=폴더. 폴더에는 1.ttf(Jua), 2·3·4.ttf(Noto Sans KR 400·700·900)를 둔다.
 // 없으면 이 컴퓨터의 기본 글꼴로 나오니, 사람에게 보여 줄 스크린샷은 꼭 FONTS를 주고 찍는다.
 const FACES = [['Jua', 400], ['Noto Sans KR', 400], ['Noto Sans KR', 700], ['Noto Sans KR', 900]]
@@ -66,7 +82,7 @@ export async function run(name, body) {
     check(label, a === b, a === b ? '' : `나온 값 ${a}, 바란 값 ${b}`);
   };
   // 새 브라우저(빈 localStorage)로 게임을 연다. storage로 저장값을, viewport로 화면 크기를, files로 src의 파일 내용을 바꾼다.
-  const open = async ({ viewport = PHONE, storage = {}, seen = true, files = {} } = {}) => {
+  const open = async ({ viewport = PHONE, storage = {}, seen = true, files = {}, eight = false } = {}) => {
     const ctx = await browser.newContext({ viewport, deviceScaleFactor: 2 });
     ctx.setDefaultTimeout(6000);
     await ctx.route(/fonts\.(googleapis|gstatic)\.com/, async (r) => {
@@ -74,7 +90,8 @@ export async function run(name, body) {
       if (ttf) return r.fulfill({ contentType: 'font/ttf', headers: { 'access-control-allow-origin': '*' }, body: await readFile(join(process.env.FONTS, `${ttf}.ttf`)) });
       return r.fulfill({ contentType: 'text/css', body: process.env.FONTS ? FACES : '' });
     });
-    for (const [file, extra] of Object.entries(PAD)) {
+    for (const file of new Set([...Object.keys(PAD), ...(eight ? Object.keys(EIGHT) : [])])) {
+      const extra = (PAD[file] ?? '') + (eight ? EIGHT[file] ?? '' : '');
       await ctx.route(new RegExp(`/onepicard2/src/${file.replace('.', '\\.')}`), async (r) => {
         const res = await r.fetch();
         await r.fulfill({ response: res, body: `${await res.text()}\n${extra}` });

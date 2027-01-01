@@ -326,7 +326,7 @@ function snapshot() {
   const crews = new Map();
   state.players.forEach((p, pi) => p.board.forEach((c) => crews.set(c.uid, {
     hp: c.hp, maxHp: c.maxHp, atk: c.atk, pi, elastic: hasKeyword(c, 'elastic'), shield: c.shield,
-    stun: stunKey(c), burning: c.burning, stealth: c.stealth, gained: (c.gained || []).length, tension: c.tension || 0,
+    stun: stunKey(c), burning: c.burning, stealth: c.stealth, gained: (c.gained || []).length, tension: c.tension || 0, awakened: c.awakened,
   })));
   return { crews, hull: state.players.map((p) => p.hull), treasure: state.players.map((p) => p.treasure) };
 }
@@ -381,6 +381,7 @@ async function showAftermath(before) {
 // 등장 효과나 전술이 어디에 걸렸는지 한눈에 보이게 한다. 기다릴 시간(ms)을 돌려준다.
 function showChanges(el, b, c) {
   const notes = [];
+  if (c.awakened && !b.awakened) notes.push(['💢 각성!', 'buff']);
   if (c.atk !== b.atk) notes.push([`공격력 ${c.atk > b.atk ? '+' : ''}${c.atk - b.atk}`, c.atk > b.atk ? 'buff' : 'debuff']);
   if (c.maxHp > b.maxHp) notes.push([`최대 체력 +${c.maxHp - b.maxHp}`, 'heal']);
   const st = stunKey(c);
@@ -670,7 +671,8 @@ function openDex() {
     }
   };
   tabs('dex-tabs', [['all', '🗂️', '전체'], ...Object.entries(FACTIONS).map(([id, f]) => [id, f.emblem, f.name]), ['neutral', '🃏', '공용']], dexTab, (id) => { dexTab = id; });
-  tabs('dex-attrs', [['all', '✳️', '모든 속성'], ...Object.entries(ATTRS).map(([id, a]) => [id, a.icon, a.name])], dexAttr, (id) => { dexAttr = id; });
+  $('dex-tabs').style.setProperty('--cols', $('dex-tabs').children.length);
+  tabs('dex-attrs', [['all', '✳️', '전체'], ...Object.entries(ATTRS).map(([id, a]) => [id, a.icon, a.name])], dexAttr, (id) => { dexAttr = id; });
   const f = FACTIONS[dexTab];
   $('dex-desc').innerHTML = f
     ? `${f.desc}<span class="dex-skill">✨ 리더 스킬 ${f.skill.art} <b>${f.skill.name}</b> (바람 ${f.skill.cost}${f.skill.treasureCost ? ` · 보물 ${f.skill.treasureCost}` : ''}) — ${f.skill.text}</span>`
@@ -830,12 +832,14 @@ function showStart() {
     b.className = `faction f-${id}`;
     b.innerHTML = `
       <span class="emblem">${f.emblem}</span>
-      <span><div class="fname">${f.name}</div><div class="fdesc">${f.desc}</div></span>`;
+      <span><div class="fname">${f.name}</div><div class="fdesc">${f.desc.replace(/^([^.]+)\.\s*(.+)$/, '<b>$1</b> <span class="more">$2</span>')}</div></span>`;
+    b.title = f.desc;
     if (id === firstDeck?.faction) b.classList.add('picked');
     b.onclick = () => pickFaction(id);
     list.append(b);
   }
   list.append(dice, gacha);
+  list.style.setProperty('--cols', Math.ceil(list.children.length / 2)); // 두 줄로 나눈다
   $('start').hidden = false;
   $('handoff').hidden = true;
   $('gameover').hidden = true;

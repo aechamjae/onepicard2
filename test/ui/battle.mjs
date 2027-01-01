@@ -141,9 +141,37 @@ run('대전 화면', async ({ open, check, eq }) => {
   await c.waitForTimeout(300); await idle(c);
   eq('미리 고른 공격까지 이어서 친다', [await c.innerText(`${crewSel('foe', 0)} .gem.hp`), await c.innerText(`${crewSel('foe', 1)} .gem.hp`)], ['6', '6']);
 
+  // 히어로 협회 규칙: 각성하면 알려 주고 표시가 남는다. 겁먹음 꼬리표. 공격 연출.
+  const h = await open();
+  await h.battle(async ({ engine, T, me, foe }) => {
+    const { KEYWORDS } = await import('./src/cards.js');
+    KEYWORDS.awaken ??= { name: '각성', desc: '시험' };
+    T.def('hero_a', { attr: 'fire', keywords: ['awaken'] });
+  });
+  await h.battle(({ engine, me, foe }) => {
+    me.board = [Object.assign(engine.makeCrew('hero_a'), { canAttack: true })];
+    foe.board = [engine.makeCrew('t_fire'), Object.assign(engine.makeCrew('t_steel'), { frozen: true, frozenBy: 'fear' })];
+  });
+  await h.waitForTimeout(1300);
+  check('겁먹음 꼬리표', (await h.innerText(`${crewSel('foe', 1)} .stun-tag`)).includes('겁먹음'));
+  check('겁먹음 색이 있다', await h.evaluate(() => getComputedStyle(document.querySelector('.card.stun-fear .stun-tag')).backgroundColor !== getComputedStyle(Object.assign(document.body.appendChild(document.createElement('div')), { className: 'card stun-none', innerHTML: '<i class="stun-tag"></i>' }).firstChild).backgroundColor));
+  await watch(h);
+  await h.tap(crewSel('my', 0)); await h.tap(crewSel('foe', 0)); await idle(h);
+  check('각성했다고 떠오른다', (await h.evaluate(() => seen)).some(([, t]) => t.includes('각성')), JSON.stringify(await h.evaluate(() => seen)));
+  check('각성 표시가 남는다', (await h.innerText(`${crewSel('my', 0)} .status`)).includes('💢'));
+  await h.shot('05-hero');
+  await h.tap(crewSel('my', 0));
+  check('자세히 보기에 각성', (await h.innerText('#inspect')).includes('각성함')); await h.tap('#inspect');
+  eq('히어로 공격 연출', await h.evaluate(async () => {
+    const fx = await import('./src/fx.js'); const [a, b] = [document.querySelector('#my-board .card'), document.querySelector('#foe-board .card')];
+    const c = (e) => { const r = e.getBoundingClientRect(); return { x: r.x + r.width / 2, y: r.y + r.height / 2 }; };
+    const t = performance.now(); if (!fx.hasAttackFx('hero') || !fx.hasAttackFx('surgeon')) return '없음';
+    await fx.playAttackFx('hero', { from: c(a), to: c(b), aEl: a, tEl: b }); return performance.now() - t < 700 ? '됨' : '길다';
+  }), '됨');
+
   // 속성 고리
   await p.click('#ring-btn');
-  const ring = await p.evaluate(async () => { const { ATTRS: A } = await import('./src/attrs.js'); const svg = document.querySelector('#ring-ov svg'); return [Object.values(A).every((a) => svg.textContent.includes(a.icon) && svg.textContent.includes(a.name) && svg.getAttribute('aria-label').includes(`${a.name}은 ${A[a.beats].name}에 강함`)), svg.querySelectorAll('path[marker-end]').length]; });
+  const ring = await p.evaluate(async () => { const { ATTRS: A } = await import('./src/attrs.js'); const svg = document.querySelector('#ring-ov svg'); return [Object.values(A).every((a) => svg.textContent.includes(a.icon) && svg.textContent.includes(a.name) && svg.getAttribute('aria-label').includes(`${a.name} → ${A[a.beats].name}`)), svg.querySelectorAll('path[marker-end]').length]; });
   eq('고리에 여섯 속성과 화살표 6개', ring, [true, 6]);
   eq('고리가 스크롤 없이 보인다', await p.evaluate(() => { const e = document.querySelector('.ring-panel'); return Math.max(0, e.scrollHeight - e.clientHeight); }), 0);
   await p.shot('05-ring');

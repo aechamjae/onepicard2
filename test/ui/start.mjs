@@ -10,8 +10,7 @@ run('시작 화면', async ({ open, check, eq }) => {
   check('버전 3.1.0', (await p.innerText('.app-version')).includes('3.1.0'));
   const names = await p.locator('#faction-list .fname').allInnerTexts();
   const want = await p.evaluate(async () => Object.values((await import('./src/cards.js')).FACTIONS).map((f) => f.name));
-  eq('해적단 6개와 무작위', [...names].sort(), [...want, '무작위'].sort());
-  eq('해적단 수', want.length, 6);
+  eq('모든 해적단과 무작위', [...names].sort(), [...want, '무작위'].sort());
   eq('시즌1 버튼이 없다', await p.evaluate(() => [...document.querySelectorAll('a, button')].filter((e) => e.textContent.includes('시즌1')).length), 0);
 
   check('처음은 내 덱', (await on('play-list')).includes('내 덱'));
@@ -51,7 +50,8 @@ run('시작 화면', async ({ open, check, eq }) => {
   eq('s2:로 시작하지 않는 키 없음', bad, []);
 
   for (const [name, viewport] of [['844×390', undefined], ['667×375', SMALL], ['1280×800', { width: 1280, height: 800 }], ['세로 390×844', { width: 390, height: 844 }]]) {
-    const q = await open({ viewport });
+    const q = await open({ viewport, eight: true });
+    eq(`${name} 타일은 해적단 8개와 무작위·뽑기`, await q.locator('#faction-list .faction').count(), 10);
     eq(`${name} 가로 넘침 없음`, await q.overflowX(), 0);
     eq(`${name} 버튼 크기와 가림`, await q.badButtons('#start'), []);
     eq(`${name} 글자가 버튼 밖으로 안 나감`, await q.evaluate(() => [...document.querySelectorAll('#start .diff, #start .fname')].filter((b) => b.scrollWidth > b.clientWidth + 1).map((b) => b.textContent)), []);
@@ -59,6 +59,19 @@ run('시작 화면', async ({ open, check, eq }) => {
     if (viewport?.height !== 844) { await q.click('#opts-btn'); eq(`${name} 설정 버튼`, await q.badButtons('#opts'), []); await q.click('#opts-close'); }
     await q.shot(`01-start-${name.replace(/[^0-9]+/g, '-')}`);
   }
+
+  // 8개일 때 뽑기 탭, 도감 탭, 상성표도 작은 화면에 들어간다
+  const e = await open({ viewport: SMALL, eight: true });
+  await e.click('#gacha-btn');
+  eq('뽑기 탭 8개', [await e.locator('.gacha-tab').count(), await e.badButtons('#gacha'), await e.overflowX()], [8, [], 0]);
+  await e.shot('01-eight-gacha'); await e.click('#gacha-close');
+  await e.click('#dex-btn');
+  eq('도감 탭 10개가 한 줄에', await e.evaluate(() => { const t = [...document.querySelectorAll('#dex-tabs .dex-tab')]; return [t.length, new Set(t.map((b) => Math.round(b.getBoundingClientRect().top))).size]; }), [10, 1]);
+  eq('도감 탭 크기', await e.badButtons('#dex .dex-panel'), []);
+  await e.shot('01-eight-dex'); await e.click('#dex-close');
+  await e.click('#stats-btn'); await e.tap('#stats-tabs [data-id="mx"]');
+  eq('상성표 8×8', [await e.locator('.mx td').count(), await e.overflowX()], [64, 0]);
+  await e.shot('01-eight-mx');
 
   // startGame({ myDeck, foeDeck })
   const g = await open();

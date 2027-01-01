@@ -119,13 +119,13 @@ export const bonusHtml = (n) => `<div class="strong-tip" title="강한 상대: �
 
 // 속성 고리 그림. 화살표가 가리키는 쪽에 강하다.
 export function ringHtml(n = 0) { // n: 한 화면에 여러 개 둘 때 화살촉 id가 겹치지 않게
-  const order = ['water'];
+  const order = [Object.keys(ATTRS)[0]];
   while (ATTRS[order.at(-1)].beats !== order[0]) order.push(ATTRS[order.at(-1)].beats);
   const at = (i, r = 92) => { const a = (i / order.length) * Math.PI * 2 - Math.PI / 2; return [130 + r * Math.cos(a), 130 + r * Math.sin(a)].map((v) => v.toFixed(1)); };
   const arrows = order.map((_, i) => `<path d="M${at(i + 0.31)} A92 92 0 0 1 ${at(i + 0.64)}" marker-end="url(#ring-tip${n})"/>`).join('');
   const nodes = order.map((id, i) => { const [x, y] = at(i); return `<circle cx="${x}" cy="${y}" r="27" class="n-${id}"/><text x="${x}" y="${y}" dy="-1">${ATTRS[id].icon}</text><text x="${x}" y="${y}" dy="18" class="nm">${ATTRS[id].name}</text>`; }).join('');
-  const say = order.map((id) => `${ATTRS[id].name}은 ${ATTRS[ATTRS[id].beats].name}에 강함`).join(', ');
-  return `<svg viewBox="0 0 260 260" role="img" aria-label="${say}"><defs><marker id="ring-tip${n}" viewBox="0 0 10 10" refX="5" refY="5" markerWidth="3.4" markerHeight="3.4" orient="auto"><path d="M0 0 L10 5 L0 10z"/></marker></defs>${arrows}${nodes}<text x="130" y="122" class="mid">강하면</text><text x="130" y="152" class="mid big">+2</text></svg>`;
+  const say = order.map((id) => `${ATTRS[id].name} → ${ATTRS[ATTRS[id].beats].name}`).join(', ');
+  return `<svg viewBox="0 0 260 260" role="img" aria-label="강한 속성: ${say}"><defs><marker id="ring-tip${n}" viewBox="0 0 10 10" refX="5" refY="5" markerWidth="3.4" markerHeight="3.4" orient="auto"><path d="M0 0 L10 5 L0 10z"/></marker></defs>${arrows}${nodes}<text x="130" y="122" class="mid">강하면</text><text x="130" y="152" class="mid big">+2</text></svg>`;
 }
 
 // 다음 턴(또는 이번 턴) 공격을 못 하게 된 원인. 얼음, 닻, 바나나 껍질 등.
@@ -146,6 +146,7 @@ function statusIcons(card) {
   if (card.revived) icons.push('<span title="망령으로 되살아남">👻</span>');
   if (card.submerged) icons.push('<span title="잠항 중: 공격·대상 지정 불가">🌊</span>');
   if (card.grown) icons.push(`<span title="성장">⚙${card.grown}</span>`);
+  if (card.awakened) icons.push('<span title="각성함: 공격력이 올랐다">💢</span>');
   return icons.length ? `<div class="status">${icons.join('')}</div>` : '';
 }
 
@@ -167,6 +168,7 @@ export function inspectCard(card, factionId) {
   if (card.revived) kws.push('<li><b>👻 되살아남</b> 이미 한 번 되살아났다.</li>');
   if (card.submerged) kws.push('<li><b>🌊 잠항 중</b> 내 다음 턴이 올 때까지 공격하거나 대상으로 고를 수 없다.</li>');
   if (card.grown) kws.push(`<li><b>⚙ 성장 ${card.grown}</b> 태엽이 감겨 강해졌다.</li>`);
+  if (card.awakened) kws.push('<li><b>💢 각성함</b> 피해를 버텨 내고 공격력이 올랐다(다시 각성하지 않는다).</li>');
   const attr = ATTRS[d.attr];
   if (attr) kws.unshift(`<li><b>${attr.icon} ${attr.name}</b> — ${ATTRS[attr.beats].icon}에 강함, ${Object.values(ATTRS).find((a) => a.beats === d.attr).icon}에 약함</li>`);
   for (const y of SYNERGIES.filter((y) => y.a === card.defId || y.b === card.defId)) {
