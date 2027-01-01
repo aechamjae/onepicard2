@@ -20,6 +20,8 @@ const SKILL_AI = {
   monkey: (me) => hasRoom(me),
   clock: (me) => strongest(me.board, (c) => c.atk),
   alchemy: (me) => hasRoom(me) && me.hand.some((c) => c.defId !== 'coin'),
+  surgeon: (me, foe) => strongest(foe.board.filter((c) => dmg(1, c) >= c.hp), value) || strongest(foe.board, (c) => c.atk),
+  hero: (me) => strongest(me.board, value),
   frost: (me, foe) => strongest(foe.board.filter((c) => c.frozen ? dmg(2, c) >= c.hp : c.atk >= 2), (c) => (c.frozen ? 10 : 0) + c.atk),
 };
 
@@ -156,7 +158,8 @@ function chooseAttack(s) {
       const back = hasKeyword(a, 'slash') ? 0 : d.atk + (d.tension || 0) + (hasKeyword(d, 'thorns') ? 1 : 0);
       const strong = strongBonus(a, d);
       const bite = power + (hasKeyword(a, 'odm') && d.hp >= a.atk ? 2 : 0) + strong;
-      const kills = dmg(bite, d) >= d.hp;
+      const hit = dmg(bite, d);
+      const kills = hit >= d.hp || (hit > 0 && hasKeyword(a, 'onepunch'));
       const survives = a.hp - dmg(back, a) > (a.burning ? RULES.burnDamage : 0);
       let score = 0;
       if (kills && doomed(a)) score = 5 + value(d); // 어차피 타 죽을 선원은 마지막으로 하나 데려간다
@@ -165,7 +168,7 @@ function chooseAttack(s) {
       else if (kills && losingRace) score = 3 + d.atk + (hasKeyword(d, 'plunder') ? 2 : 0);
       // 수호를 깎아 둔다: 실제로 피해가 들어가거나(뻗기로 옆을 치는 것 포함) 보호막을 벗길 때만.
       // 피해 0으로 반격만 맞는 공격(공격력 0 선원, 탄성에 막히는 1 공격 등)은 하지 않는다.
-      else if (!canHitShip && survives && (dmg(bite, d) > 0 || d.shield || (hasKeyword(a, 'reach') && foe.board.length > 1))) score = 1 + (d.shield ? 0 : strong); // 강한 쪽부터
+      else if (!canHitShip && survives && (hit > 0 || d.shield || (hasKeyword(a, 'reach') && foe.board.length > 1))) score = 1 + (d.shield ? 0 : strong); // 강한 쪽부터
       if (score > bestScore) { bestScore = score; best = uid; }
     }
     if (best !== null) return { type: 'attack', attacker: a.uid, target: best };
@@ -219,6 +222,8 @@ function crewWorth(c) {
   if (d.titan) w += 5; // 쓰러져도 거인이 되어 일어난다
   if (d.onTurnEnd) w += 3;
   if (hasKeyword(c, 'grow') && c.grown < RULES.growLimit) w += 2;
+  if (hasKeyword(c, 'awaken') && !c.awakened && (c.hp > 1 || c.shield)) w += 1;
+  if (hasKeyword(c, 'onepunch')) w += 3;
   if (c.burning) w -= 2.5; // 불이 꺼지지 않아 매 턴 체력이 깎인다
   return w;
 }

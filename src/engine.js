@@ -15,6 +15,7 @@ export const RULES = {
   discountLimit: 2,
   ripenLimit: 2,
   sporeLimit: 3, // 한 갑판에 심을 수 있는 포자 수
+  awakenAtk: 2, // 각성으로 오르는 공격력
   strongDamage: 2, // 강한 속성으로 고른 적을 때릴 때 더하는 피해
   sporeLife: 2, // 포자가 머무는 주인 턴 수. 마지막 턴 끝에 1 피해를 주고 시든다
 };
@@ -161,6 +162,10 @@ function checkWinner(s) {
 // 쓰러진 선원을 치운다. 망령은 한 번 되살아나고, 거인화 선원은 그 자리에서 거인이 되며, 유언(onDeath)은 치운 뒤에 발동한다.
 function removeDead(s) {
   const titans = []; // [플레이어, 새로 일어난 거인]
+  for (const c of s.players.flatMap((p) => p.board)) {
+    if (c.roused && c.hp > 0) log(s, `💢 「${CARDS[c.defId].name}」이(가) 버텨 내고 강해졌다! (공격력 +${c.roused})`);
+    c.roused = 0;
+  }
   s.players.forEach((p, pi) => {
     const dead = [];
     for (const c of p.board.filter((c) => c.hp <= 0)) {
@@ -257,6 +262,7 @@ export function makeCrew(defId, uid = uidSeq++) {
     shield: (d.keywords || []).includes('shield'), stealth: (d.keywords || []).includes('stealth'), doubled: false,
     submerged: (d.keywords || []).includes('submerge'),
     gained: [], // 카드 효과로 얻은 키워드
+    awakened: false, raged: 0, roused: 0, // 각성했는지, 기합 횟수, 아직 일지에 적지 않은 오른 공격력
   };
 }
 
@@ -275,6 +281,7 @@ export const STUN = {
   slip: { icon: '🍌', name: '미끄러짐', verb: '바나나 껍질에 미끄러졌다' },
   sleep: { icon: '💤', name: '마취됨', verb: '마취되어 잠들었다' },
   grab: { icon: '🪢', name: '붙잡힘', verb: '붙잡혔다' },
+  fear: { icon: '😨', name: '겁먹음', verb: '겁먹었다' },
   bribe: { icon: '💰', name: '매수됨', verb: '금화에 매수되었다' },
 };
 
@@ -297,11 +304,28 @@ function hurt(crew, n, blow = false, melt = false) {
   if (n <= 0 && !(blow && crew.shield)) return 0;
   if (crew.shield) {
     crew.shield = false; // 보호막이 대신 맞고 깨진다
+    rouse(crew);
     return 0;
   }
   const dealt = hasKeyword(crew, 'elastic') && !melt ? Math.max(0, n - 1) : n;
   crew.hp -= dealt;
+  if (dealt > 0 && crew.hp > 0) rouse(crew);
   return dealt;
+}
+
+// 피해를 받고 살아남거나 보호막이 깨진 선원: 각성(한 번)과 기합(카드의 rage 횟수만큼)으로 공격력이 오른다. 일지는 removeDead에서 적는다.
+function rouse(crew) {
+  let up = 0;
+  if (hasKeyword(crew, 'awaken') && !crew.awakened) {
+    crew.awakened = true;
+    up += RULES.awakenAtk;
+  }
+  if (crew.raged < (CARDS[crew.defId].rage || 0)) {
+    crew.raged++;
+    up++;
+  }
+  crew.atk += up;
+  crew.roused += up;
 }
 
 function heal(s, p, n) {
@@ -717,12 +741,13 @@ export function applyAction(s, action) {
       if (hasKeyword(attacker, 'odm') && defender.hp >= attacker.atk) log(s, `🪢 입체기동! 큰 적의 목덜미를 노린다. (공격력 +2)`);
       const power = attackPower(attacker, defender) + strike(s, attacker, defender);
       attacker.tension = 0;
+      // 반격도 화면에 보이는 공격력(공격력 + 탄력)으로 친다. 탄력은 내가 공격할 때만 풀린다.
+      // 동시에 치는 싸움이라, 이번에 맞아서 각성한 공격력은 반격에 넣지 않는다.
+      const counter = defender.atk + (defender.tension || 0);
       const dealt = hurt(defender, power, true, !!attacker.revived); // 망령으로 되살아난 선원은 고무를 뚫고 지나간다
       const slash = hasKeyword(attacker, 'slash');
       const thorns = hasKeyword(defender, 'thorns') && !slash ? 1 : 0;
       const hadShield = attacker.shield;
-      // 반격도 화면에 보이는 공격력(공격력 + 탄력)으로 친다. 탄력은 내가 공격할 때만 풀린다.
-      const counter = defender.atk + (defender.tension || 0);
       const back = slash ? 0 : hurt(attacker, counter + thorns, true, !!defender.revived);
       if (hadShield && !attacker.shield && counter + thorns <= 0) log(s, `🛡 「${CARDS[defender.defId].name}」의 반격에 「${aName}」의 보호막이 깨졌다.`);
       if (thorns) log(s, `🌵 가시에 찔렸다!`);
@@ -730,6 +755,10 @@ export function applyAction(s, action) {
       if (hasKeyword(attacker, 'lifesteal')) heal(s, me, dealt);
       if (hasKeyword(defender, 'lifesteal')) heal(s, foe, back);
       log(s, `⚔ 「${aName}」 vs 「${CARDS[defender.defId].name}」`);
+      if (dealt && hasKeyword(attacker, 'onepunch') && defender.hp > 0) {
+        defender.hp = 0;
+        log(s, `👊 원펀치! 「${CARDS[defender.defId].name}」이(가) 한 방에 나가떨어졌다.`);
+      }
       if (dealt && hasKeyword(attacker, 'scorch') && defender.hp > 0) {
         ignite(s, defender);
       }
