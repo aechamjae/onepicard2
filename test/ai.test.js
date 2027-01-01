@@ -24,7 +24,7 @@ const turn = (s, level = 'hard') => {
 
 test('+2까지 셈해서 체력 4인 적을 잡는다', () => {
   for (const level of ['hard', 'insight']) {
-    const { s, me, foe } = setup(['t_fire'], ['t_steel']);
+    const { s, me, foe } = setup(['t_fire'], ['t_grass']);
     Object.assign(foe[0], { hp: 4, atk: 4 });
     assert.deepEqual(aiNextAction(s, level), { type: 'attack', attacker: me[0].uid, target: foe[0].uid });
   }
@@ -32,7 +32,7 @@ test('+2까지 셈해서 체력 4인 적을 잡는다', () => {
 
 test('수호 둘을 깎을 때 선원마다 자기가 강한 쪽을 친다', () => {
   for (const mine of [['t_water', 't_fire'], ['t_fire', 't_water']]) {
-    const { s, me, foe } = setup(mine, [def('t_gs', { attr: 'steel', atk: 1, hp: 4, keywords: ['guard'] }), def('t_gf', { attr: 'fire', atk: 1, hp: 4, keywords: ['guard'] })]);
+    const { s, me, foe } = setup(mine, [def('t_gs', { attr: 'grass', atk: 1, hp: 4, keywords: ['guard'] }), def('t_gf', { attr: 'fire', atk: 1, hp: 4, keywords: ['guard'] })]);
     const hits = turn(s).filter((a) => a.type === 'attack').map((a) => [me.find((c) => c.uid === a.attacker).defId, a.target]);
     assert.deepEqual(hits.sort(), [['t_fire', foe[0].uid], ['t_water', foe[1].uid]]);
     assert.equal(s.players[1].board.length, 0);

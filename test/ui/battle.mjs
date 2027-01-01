@@ -31,8 +31,8 @@ run('대전 화면', async ({ open, check, eq }) => {
   };
 
   const p = await open();
-  // 불은 강철에, 번개는 물에, 풀은 번개에 강하다
-  await p.battle(setup, { arg: { mine: ['t_fire', 't_bolt', 't_grass'], theirs: ['t_steel', 't_water', 't_ice'], hand: ['z_bolt', 't_water', 'z_grass'] } });
+  // 불은 자연에, 번개는 물에 강하다
+  await p.battle(setup, { arg: { mine: ['t_fire', 't_bolt', 't_grass'], theirs: ['t_grass', 't_water', 't_fire'], hand: ['z_bolt', 't_water', 'z_grass'] } });
   await p.waitForTimeout(1300);
   const noAttr = await p.evaluate(() => [...document.querySelectorAll('#game .card')].filter((c) => !c.querySelector('.attr')?.textContent.trim()).length);
   eq('모든 카드에 속성 아이콘', noAttr, 0);
@@ -42,7 +42,7 @@ run('대전 화면', async ({ open, check, eq }) => {
   const tips = () => p.evaluate(() => [...document.querySelectorAll('#foe-board .card')].map((c) => c.querySelector('.strong-tip')?.textContent.trim() ?? null));
   eq('고르기 전에는 없다', await tips(), [null, null, null]);
   await p.tap(crewSel('my', 0));
-  eq('불 공격자를 고르면 강철 위에 +2', await tips(), ['+2', null, null]);
+  eq('불 공격자를 고르면 자연 위에 +2', await tips(), ['+2', null, null]);
   await p.shot('05-tip');
   await p.tap(crewSel('my', 1));
   eq('번개로 바꾸면 물 위에', await tips(), [null, '+2', null]);
@@ -110,7 +110,7 @@ run('대전 화면', async ({ open, check, eq }) => {
   const m = await open();
   await m.battle(({ T, me, foe, engine }) => {
     T.def('z_all', { type: 'tactic', cost: 0, attr: 'fire', effect: (g) => g.damageAllFoes(1), ai: () => false });
-    foe.board = [0, 1].map(() => engine.makeCrew('t_steel'));
+    foe.board = [0, 1].map(() => engine.makeCrew('t_grass'));
     me.hand = [{ uid: 90001, defId: 'z_all' }];
   });
   await watch(m);
@@ -122,7 +122,7 @@ run('대전 화면', async ({ open, check, eq }) => {
 
   // 연출 끔
   const f = await open({ storage: { 's2:fx': 'off' } });
-  await f.battle(setup, { arg: { mine: ['t_fire'], theirs: ['t_steel'] } });
+  await f.battle(setup, { arg: { mine: ['t_fire'], theirs: ['t_grass'] } });
   await watch(f);
   await f.tap(crewSel('my', 0)); await f.tap(crewSel('foe', 0));
   await idle(f);
@@ -132,7 +132,7 @@ run('대전 화면', async ({ open, check, eq }) => {
 
   // 연타와 미리 고르기
   const c = await open();
-  await c.battle(setup, { arg: { mine: ['t_fire', 't_bolt'], theirs: ['t_steel', 't_water'] } });
+  await c.battle(setup, { arg: { mine: ['t_fire', 't_bolt'], theirs: ['t_grass', 't_water'] } });
   await c.tap(crewSel('my', 0)); await c.tap(crewSel('foe', 0));
   await c.waitForTimeout(80);
   await c.tap(crewSel('my', 1));
@@ -152,7 +152,7 @@ run('대전 화면', async ({ open, check, eq }) => {
   // 자세히 보기
   await p.tap(crewSel('foe', 2));
   const about = (await p.innerText('#inspect')).replace(/\s+/g, ' ');
-  check('자세히 보기에 강하고 약한 속성', about.includes('❄️ 얼음 — 🌿에 강함, ⚙️에 약함'), about);
+  check('자세히 보기에 강하고 약한 속성', about.includes('🔥 불 — 🌿에 강함, 💧에 약함'), about);
   await p.shot('05-inspect'); await p.tap('#inspect');
 
   // 겹침과 크기

@@ -8,7 +8,7 @@ import { RULES, strongBonus, applyAction } from '../src/engine.js';
 import { board, attack, play, end, def } from './helpers.js';
 
 const ALL = Object.keys(ATTRS);
-const RING = ['water', 'fire', 'steel', 'ice', 'grass', 'bolt']; // 앞이 뒤에 강하고, 끝은 처음에 강하다
+const RING = ['fire', 'grass', 'ice', 'steel', 'bolt', 'water']; // 앞이 뒤에 강하고, 끝은 처음에 강하다
 const beats = (a, b) => RING[(RING.indexOf(a) + 1) % 6] === b;
 const strongs = (s) => s.events.filter((e) => e.type === 'strong');
 const tactic = (id, over) => def(id, { type: 'tactic', attr: 'water', target: 'foeCrew', effect: (g, t) => g.damageCrew(t, 1), ...over });
@@ -24,6 +24,7 @@ test('여섯 방향만 강하고, 속성이 없으면 강하지 않다', () => {
     }
   }
   assert.equal(isStrong(null, null), false);
+  assert.equal(ATTRS.grass.name, '자연');
 });
 
 test('공격: 강한 여섯 방향에서만 +2, 반격에는 붙지 않는다', () => {
@@ -99,7 +100,7 @@ test('턴 끝, 유언, 재료 효과에는 붙지 않는다', () => {
 });
 
 test('배 공격, 뻗기의 옆 피해, 불에 타는 피해에는 붙지 않는다', () => {
-  const { s, me, foe } = board([def('t_reach', { attr: 'water', keywords: ['reach'] }), 't_water'], ['t_grass', 't_fire']);
+  const { s, me, foe } = board([def('t_reach', { attr: 'water', keywords: ['reach'] }), 't_water'], ['t_ice', 't_fire']);
   attack(s, me[0], foe[0]);
   assert.equal(foe[1].hp, 9);
   attack(s, me[1], 'ship');

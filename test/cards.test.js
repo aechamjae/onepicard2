@@ -110,7 +110,7 @@ test('시너지 효과는 어떤 판에서도 오류가 나지 않는다', () =>
 // ── 카드 글의 숫자와 실제 효과 ──
 // 적 셋(2/10)과 아군 둘(2/10)이 있는 판에 카드를 내고, 달라진 값을 모두 모은다. 적지 않은 값은 0이어야 한다.
 function effectOf(id, setup = () => {}) {
-  const { s, me: mine, foe: theirs } = board(['t_steel', 't_steel'], ['t_ice', 't_ice', 't_ice']); // 얼음에 강한 고르는 전술은 없어 +2가 섞이지 않는다
+  const { s, me: mine, foe: theirs } = board(['t_steel', 't_steel'], ['t_bolt', 't_bolt', 't_bolt']); // 번개에 강한 고르는 전술은 없어 +2가 섞이지 않는다
   const [me, foe] = [[...mine], [...theirs]]; // 갑판 배열은 카드를 내면 바뀌므로 처음 있던 선원만 따로 둔다
   s.players[0].hull = 10;
   setup(me, foe, s);
@@ -244,7 +244,7 @@ test('등가교환: 손패를 바쳐야 에드가 커지고 암스트롱이 모�
     assert.deepEqual(foe.map((c) => c.hp), paid ? [8, 8] : [10, 10]);
   }
 });
-test('에레키블은 풀 속성 적만 친다', () => {
+test('에레키블은 자연 속성 적만 친다', () => {
   const { s, foe } = board([], ['t_grass', 't_fire']);
   play(s, 'electivire');
   assert.equal(foe[0].hp, 8);
@@ -318,7 +318,7 @@ test('같은 해적단의 추천 덱끼리 15장 이상 다르다', () => {
 });
 
 test('고르는 전술의 AI는 상성 +2까지 세어 잡을 수 있는 적을 고른다', () => {
-  const cases = { cannon: ['t_steel', 't_fire', 5], barrel: ['t_fire', 't_steel', 3], icicle: ['t_grass', 't_fire', 4], icetrap: ['t_grass', 't_fire', 5] };
+  const cases = { cannon: ['t_grass', 't_fire', 5], barrel: ['t_fire', 't_steel', 3], icicle: ['t_steel', 't_fire', 4], icetrap: ['t_steel', 't_fire', 5] };
   for (const [id, [weak, other, hp]] of Object.entries(cases)) {
     const { s, foe } = board([], [other, weak]);
     foe.forEach((c) => { c.hp = hp; });

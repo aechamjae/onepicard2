@@ -226,7 +226,7 @@ export const CARDS = {
     onPlay: (g) => g.damageAllFoes(1),
   },
 
-  // ── 공용 🌿 풀 ──
+  // ── 공용 🌿 자연 ──
   deckhand: { name: '갑판 견습생', attr: 'grass', tier: 'common', type: 'crew', cost: 1, atk: 1, hp: 3, art: '🧹', text: '' },
   bananapeel: {
     name: '바나나 껍질', attr: 'grass', tier: 'common', type: 'tactic', cost: 1, art: '🥴', target: 'foeCrew',
@@ -502,7 +502,7 @@ export const CARDS = {
   },
   electivire: {
     name: '에레키블', attr: 'bolt', tier: 'main', faction: 'monkey', type: 'crew', cost: 5, atk: 4, hp: 4, art: '🔌',
-    text: '전기를 모으는 유인원 포켓몬. 등장: 🌿 풀 적 선원 모두에게 2 피해.',
+    text: '전기를 모으는 유인원 포켓몬. 등장: 🌿 자연 속성 적 선원 모두에게 2 피해.',
     onPlay: (g) => g.foe.board.filter((c) => CARDS[c.defId].attr === 'grass').map((c) => c.uid).forEach((uid) => g.damageCrew(uid, 2)),
   },
   wukong: {
