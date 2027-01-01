@@ -112,6 +112,12 @@ run('메인 고르기와 카드 바꾸기', async ({ open, check, eq }) => {
   await z.click('.faction.f-flame');
   eq('옛 덱이 모두 보인다', (await z.locator('.pick-name').allInnerTexts()).map((t) => t.replace('🔒 ', '')).sort(), olds.map((x) => x.name).sort());
   await z.shot('03-old');
+  eq('열기만 해서는 저장값이 그대로', (await z.save()).decks, olds);
+  const none = await open({ storage: { 's2:save': { ...base, tickets: 1, decks: [olds[2]] } } });
+  await none.click('.faction.f-flame');
+  check('가진 메인이 없으면 메인 없는 옛 덱은 아직 안 보인다', (await none.locator('.main-pick').count()) === 0 && await none.isDisabled('#decks-play'));
+  await none.click('.more-main'); await none.click('#gacha-draw'); await none.click('#gacha-show'); await none.click('#gacha-show'); await none.click('#gacha-close');
+  eq('뽑으면 그 메인 아래에 보인다', await none.evaluate(() => [...document.querySelectorAll('.main-pick')].map((e) => [e.dataset.key, e.dataset.main])), [['d3', (await none.save()).owned[0]]]);
   await z.tap('[data-key="d4"] .card');
   check('메인이 없는 덱은 못 고르고 이유가 나온다', (await z.innerText('#toast')).includes('아직 없어요') && !(await z.evaluate(() => document.querySelector('[data-key="d4"]').classList.contains('on'))));
   await z.tap('[data-key="d1"] .card'); await z.click('#decks-edit');
