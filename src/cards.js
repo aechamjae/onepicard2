@@ -500,8 +500,8 @@ export const CARDS = {
   },
   electivire: {
     name: '에레키블', attr: 'bolt', tier: 'main', faction: 'monkey', type: 'crew', cost: 5, atk: 4, hp: 4, art: '🔌',
-    text: '전기를 모으는 유인원 포켓몬. 등장: 🌿가 묻은 적 선원 모두에게 2 피해.',
-    onPlay: (g) => g.foe.board.filter((c) => c.mark === 'grass').map((c) => c.uid).forEach((uid) => g.damageCrew(uid, 2)),
+    text: '전기를 모으는 유인원 포켓몬. 등장: 🌿 풀 적 선원 모두에게 2 피해.',
+    onPlay: (g) => g.foe.board.filter((c) => CARDS[c.defId].attr === 'grass').map((c) => c.uid).forEach((uid) => g.damageCrew(uid, 2)),
   },
   wukong: {
     name: '손오공', attr: 'bolt', tier: 'main', faction: 'monkey', type: 'crew', cost: 6, atk: 5, hp: 5, art: '☁️', keywords: ['charge'],
