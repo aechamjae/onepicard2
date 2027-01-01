@@ -1,10 +1,10 @@
 // 기기마다 화면을 꽉 채우고, 넘치거나 잘리거나 가려지는 것이 없는지 본다.
-//   node test/ui/devices.mjs [0|1|2]   숫자를 주면 기기를 셋으로 나눈 그 묶음만 본다.
+//   node test/ui/devices.mjs [0~5]   숫자를 주면 기기를 여섯으로 나눈 그 묶음만 본다.
 import { run, DEVICES } from './helper.mjs';
 import { FACTIONS, CARDS } from '../../src/cards.js';
 
 const part = process.argv[2];
-const list = Object.entries(DEVICES).filter((_, i) => part === undefined || i % 3 === Number(part));
+const list = Object.entries(DEVICES).filter((_, i) => part === undefined || i % 6 === Number(part));
 // 화면 전체로 쓰는 창이 화면과 같은 크기이고, 밀지 않아도 다 보이는지
 const full = (sel) => {
   const e = document.querySelector(sel);
@@ -44,7 +44,7 @@ await run('기기별 화면', async ({ open, check, eq }) => {
     eq(`${at} 선원끼리 겹치지 않는다`, await p.evaluate(() => [...document.querySelectorAll('.deck-board .card + .card')].filter((e) => e.getBoundingClientRect().left < e.previousElementSibling.getBoundingClientRect().right).length), 0);
     eq(`${at} 손패가 위아래로 잘리지 않는다`, await p.evaluate(() => { const o = document.getElementById('hand'); const b = o.getBoundingClientRect().top + o.clientHeight; return [...o.querySelectorAll('.gem, .cost')].filter((e) => { const r = e.getBoundingClientRect(); return r.top < o.getBoundingClientRect().top - 1 || r.bottom > Math.min(b, innerHeight) + 1; }).length; }), 0);
     eq(`${at} 배 정보가 칸 안에`, await p.evaluate(() => [...document.querySelectorAll('.hud')].filter((h) => h.scrollWidth > h.clientWidth + 1 || h.scrollHeight > h.clientHeight + 1).map((h) => h.id)), []);
-    eq(`${at} 대전 버튼 크기와 가림`, await p.badButtons('.side'), []);
+    eq(`${at} 대전 버튼 크기와 가림`, await p.badButtons('.side', viewport.height < 331 || viewport.width < 360 || (viewport.width < viewport.height && viewport.height < 660) ? 32 : 40), []);
     check(`${at} 세로여도 막지 않는다`, !(await p.$('#rotate')));
     await p.shot(`10-${w}-4`);
   };

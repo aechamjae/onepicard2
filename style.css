@@ -448,7 +448,7 @@ main[hidden] { display: none; }
 }
 
 /* ── 가로 화면(기본) ── */
-@media (orientation: landscape) and (min-width: 600px) {
+@media (orientation: landscape) and (min-width: 540px) {
   body.playing .topbar { display: none; }
   main {
     max-width: 87.5rem; height: 100vh; height: 100dvh; padding: .625rem .875rem;
@@ -966,7 +966,7 @@ a.ghost { font-family: var(--display); border-radius: 999px; color: var(--ink); 
 /* 옆줄: 설명은 고른 동안 상대 배 자리 위에 겹쳐 보여 준다(그때 상대 배는 누를 일이 없다) */
 #hint-card { margin: 0; font-size: .85rem; line-height: 1.45; color: var(--ink); }
 .mini-btns i { font-style: normal; margin-right: .25rem; }
-@media (orientation: landscape) and (min-width: 600px) {
+@media (orientation: landscape) and (min-width: 540px) {
   .side { position: relative; }
   #hint-card { position: absolute; z-index: 6; top: 0; left: 0; right: 0; min-height: 7.625rem; padding: .5rem .625rem; border-radius: .75rem; text-align: left; background: #06202ff5; border: 2px solid var(--gold); box-shadow: 0 .375rem 1.125rem #000a; pointer-events: none; }
   #skill-btn, #end-btn { min-height: 2.5rem; }
@@ -996,7 +996,7 @@ a.ghost { font-family: var(--display); border-radius: 999px; color: var(--ink); 
   .controls { gap: .1875rem; }
   .hud { padding-block: 2px; }
 }
-@media (orientation: landscape) and (min-width: 600px) and (max-width: 900px) {
+@media (orientation: landscape) and (min-width: 540px) and (max-width: 900px) {
   .pips { gap: 1px; }
   .pips i { transform: scale(.8); margin-inline: -1px; }
   .pips b { margin-left: 2px; }
@@ -1005,7 +1005,7 @@ a.ghost { font-family: var(--display); border-radius: 999px; color: var(--ink); 
 }
 /* 고른 손패는 조금만 든다. 많이 들면 손패 칸에 비용이 잘린다 */
 #hand .card.selected { transform: translateY(-.1875rem) scale(1.04); transform-origin: 50% 100%; }
-@media (orientation: landscape) and (min-width: 600px) { #hand { padding-top: 1.3125rem; } }
+@media (orientation: landscape) and (min-width: 540px) { #hand { padding-top: 1.3125rem; } }
 @media (orientation: landscape) and (max-height: 520px) { #hand { padding-top: .875rem; } }
 /* 손패가 넘칠 때 첫 카드가 왼쪽 여백을 지나쳐 붙지 않게 */
 #hand { scroll-padding-inline: 1.25rem; }
@@ -1051,13 +1051,15 @@ button.stats-row { min-height: 2.5rem; }
 .emoji, .emblem, .art-icon { font-family: 'Apple Color Emoji', 'Segoe UI Emoji', 'Noto Color Emoji', sans-serif; }
 
 /* ── 화면 꽉 채우기 ──
-   크기는 거의 모두 rem이라, 화면이 커지면 글자 기준 크기 하나로 전체가 함께 커진다. 폰에서는 16px 그대로다. */
+   크기는 거의 모두 rem이라, 화면이 커지면 글자 기준 크기 하나로 전체가 함께 커진다. 보통 폰에서는 16px 그대로다. */
 :root {
   --st: env(safe-area-inset-top, 0px); --sr: env(safe-area-inset-right, 0px);
   --sb: env(safe-area-inset-bottom, 0px); --sl: env(safe-area-inset-left, 0px);
 }
-html { font-size: clamp(100%, min(100vw / 59, 100vh / 40), 40px); -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
-@media (orientation: portrait) { html { font-size: clamp(100%, min(100vw / 41, 100vh / 59), 40px); } }
+/* 가운데 값이 큰 화면용, 앞의 값이 아주 낮거나 좁은 폰용. Safari의 vh는 주소창을 빼지 않으므로 dvh를 쓰고, 모르는 브라우저에는 vh를 준다 */
+html { --vh: 1vh; font-size: clamp(min(100%, 100vw / 41.5, var(--vh) * 100 / 20.7), min(100vw / 59, var(--vh) * 100 / 40), 40px); -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
+@supports (height: 1dvh) { html { --vh: 1dvh; } }
+@media (orientation: portrait) { html { font-size: clamp(min(100%, 100vw / 22.5, var(--vh) * 100 / 41.5), min(100vw / 41, var(--vh) * 100 / 59), 40px); } }
 
 .overlay { padding: max(1rem, var(--st)) max(1rem, var(--sr)) max(1rem, var(--sb)) max(1rem, var(--sl)); }
 .panel { max-height: 100%; }
@@ -1125,7 +1127,7 @@ body.playing main {
 }
 
 /* 폰 가로에서 주소창이나 홈 막대까지 있어 낮을 때: 스킬과 턴 종료를 나란히 */
-@media (orientation: landscape) and (min-width: 600px) and (max-height: 400px) {
+@media (orientation: landscape) and (min-width: 540px) and (max-height: 400px) {
   .controls { display: grid; grid-template-columns: 1fr 1fr; gap: 3px 4px; }
   #hint, .mini-btns { grid-column: 1 / -1; }
   #skill-btn { padding: 0 .3rem 0 1.6rem; font-size: .7rem; white-space: normal; line-height: 1.15; word-break: keep-all; }
@@ -1133,7 +1135,7 @@ body.playing main {
 }
 
 /* 세로 화면과 좁은 창: 위에서 아래로 쌓고 두 갑판이 남는 높이를 나눠 갖는다 */
-@media (orientation: portrait), (max-width: 599px) {
+@media (orientation: portrait), (max-width: 539px) {
   body.playing main { display: flex; flex-direction: column; gap: .4rem; padding-inline: max(.5rem, var(--sl)) max(.5rem, var(--sr)); }
   main > *, .side > * { flex: none; }
   .hud { padding: .35rem .7rem; gap: .15rem; }

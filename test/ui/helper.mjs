@@ -67,6 +67,10 @@ export const SMALL = { width: 667, height: 375 };
 export const DEVICES = Object.fromEntries([
   ['아이폰 가로 Safari', 734, 331], ['아이폰 SE 가로 Safari', 667, 331], ['아이폰 가로', 852, 393], ['아이폰 큰 것 가로', 932, 430],
   ['아이폰 세로', 393, 852], ['아이폰 세로 Safari', 390, 664], ['작은 폰 세로', 360, 740],
+  ['아이폰 14 세로', 390, 844], ['아이폰 14 가로', 844, 390], ['아이폰 14 가로 Safari', 750, 340], ['아이폰 13 미니 세로', 375, 812], ['아이폰 14 플러스 세로', 428, 926],
+  ['아이폰 SE 세로', 375, 667], ['아이폰 SE 세로 Safari', 375, 553], ['아이폰 프로 세로', 402, 874], ['아이폰 프로 맥스 세로', 440, 956],
+  ['아이폰 프로 맥스 세로 Safari', 440, 763], ['아이폰 프로 가로', 874, 402], ['아이폰 프로 맥스 가로', 956, 440], ['아이폰 앱 안 세로', 393, 690],
+  ['아이폰 앱 안 가로', 750, 300], ['첫 SE 가로', 568, 320], ['첫 SE 세로', 320, 568],
   ['아이패드 가로', 1180, 820], ['아이패드 가로 Safari', 1180, 746], ['아이패드 미니 가로', 1133, 744], ['아이패드 13 가로', 1366, 1024],
   ['아이패드 앱 안', 860, 745], ['아이패드 세로', 820, 1180], ['아이패드 반쪽', 590, 820], ['PC', 1920, 1080],
 ].map(([n, width, height]) => [`${n} ${width}×${height}`, { width, height }]));
@@ -146,8 +150,8 @@ export async function run(name, body) {
     }, [String(set ?? (() => {})), faction, foe, first, arg]);
     // 화면 밖으로 넘친 폭(없으면 0)
     page.overflowX = () => page.evaluate(() => document.documentElement.scrollWidth - innerWidth);
-    // 보이는 버튼 중 40px보다 작거나 가운데가 다른 것에 가린 것들
-    page.badButtons = (scope = 'body') => page.evaluate((scope) => {
+    // 보이는 버튼 중 min(40px)보다 작거나 가운데가 다른 것에 가린 것들
+    page.badButtons = (scope = 'body', min = 40) => page.evaluate(([scope, min]) => {
       const out = [];
       for (const b of document.querySelector(scope).querySelectorAll('button')) {
         if (b.disabled) continue;
@@ -155,12 +159,12 @@ export async function run(name, body) {
         const r = b.getBoundingClientRect();
         if (!r.width) continue;
         const name = b.id || b.textContent.trim().slice(0, 14);
-        if (r.width < 39.5 || r.height < 39.5) out.push(`${name} ${Math.round(r.width)}×${Math.round(r.height)}`);
+        if (r.width < min - 0.5 || r.height < min - 0.5) out.push(`${name} ${Math.round(r.width)}×${Math.round(r.height)}`);
         const hit = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
         if (!hit || (hit !== b && !b.contains(hit))) out.push(`${name} 가림(${hit?.id || hit?.className || '없음'})`);
       }
       return out;
-    }, scope);
+    }, [scope, min]);
     return page;
   };
   try { await body({ open, check, eq, base }); } catch (e) { fails.push(`멈춤: ${e.stack}`); }
