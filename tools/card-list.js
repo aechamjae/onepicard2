@@ -17,7 +17,7 @@ const ORDER = ['main', 'unique', 'common', 'token'];
 const byCost = (a, b) => ORDER.indexOf(CARDS[a].tier) - ORDER.indexOf(CARDS[b].tier) || CARDS[a].cost - CARDS[b].cost || CARDS[a].name.localeCompare(CARDS[b].name);
 
 const out = [];
-out.push(`# onepicard 시즌2 카드 목록`, '', `해적단 ${Object.keys(FACTIONS).length}개 · 카드 ${Object.keys(CARDS).length}종. \`node tools/card-list.js\`로 만든 파일이라, 카드를 고친 뒤 다시 실행하면 됩니다.`, '');
+out.push(`# 원피카 2 카드 목록`, '', `해적단 ${Object.keys(FACTIONS).length}개 · 카드 ${Object.keys(CARDS).length}종. \`node tools/card-list.js\`로 만든 파일이라, 카드를 고친 뒤 다시 실행하면 됩니다.`, '');
 out.push('## 키워드', '', '| 키워드 | 설명 |', '|---|---|');
 for (const k of Object.values(KEYWORDS)) out.push(`| ${k.name} | ${k.desc.replace(/\|/g, '\\|')} |`);
 out.push('');

@@ -1,5 +1,5 @@
 // 화면 확인용 도구. 정적 서버와 브라우저를 띄우고 확인 결과를 모은다.
-// 쓰는 법: node season2/test/ui/start.mjs   (스크린샷은 SHOTS=폴더 를 주면 저장한다)
+// 쓰는 법: node test/ui/start.mjs   (스크린샷은 SHOTS=폴더 를 주면 저장한다)
 import { createRequire } from 'node:module';
 import { createServer } from 'node:http';
 import { readFile, mkdir } from 'node:fs/promises';
@@ -7,11 +7,13 @@ import { extname, join, normalize } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const { chromium } = createRequire(import.meta.url)('playwright');
-const ROOT = fileURLToPath(new URL('../../../', import.meta.url)); // 저장소 맨 위. 배포 주소와 같은 구조다.
+const ROOT = fileURLToPath(new URL('../../', import.meta.url)); // 저장소 맨 위. 배포 주소처럼 /onepicard2/ 아래에 놓고 연다.
 const MIME = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.svg': 'image/svg+xml', '.png': 'image/png', '.webmanifest': 'application/manifest+json' };
 
 const server = createServer(async (req, res) => {
   let path = normalize(decodeURIComponent(new URL(req.url, 'http://x').pathname));
+  if (!path.startsWith('/onepicard2/')) { res.writeHead(404); res.end(); return; }
+  path = path.slice('/onepicard2'.length);
   if (path.endsWith('/')) path += 'index.html';
   try {
     const body = await readFile(join(ROOT, path));
@@ -49,7 +51,7 @@ export const SMALL = { width: 667, height: 375 };
 // 확인 하나를 돌린다. body({ open, check, eq })의 확인이 하나라도 틀리거나 콘솔 오류가 있으면 실패(종료 코드 1).
 export async function run(name, body) {
   await new Promise((r) => server.listen(0, '127.0.0.1', r));
-  const base = `http://127.0.0.1:${server.address().port}/season2/`;
+  const base = `http://127.0.0.1:${server.address().port}/onepicard2/`;
   const browser = await chromium.launch();
   const fails = [];
   let opened = 0;
@@ -73,13 +75,13 @@ export async function run(name, body) {
       return r.fulfill({ contentType: 'text/css', body: process.env.FONTS ? FACES : '' });
     });
     for (const [file, extra] of Object.entries(PAD)) {
-      await ctx.route(new RegExp(`/season2/src/${file.replace('.', '\\.')}`), async (r) => {
+      await ctx.route(new RegExp(`/onepicard2/src/${file.replace('.', '\\.')}`), async (r) => {
         const res = await r.fetch();
         await r.fulfill({ response: res, body: `${await res.text()}\n${extra}` });
       });
     }
     for (const [file, body] of Object.entries(files)) {
-      await ctx.route(new RegExp(`/season2/src/${file.replace('.', '\\.')}`), (r) => r.fulfill({ contentType: 'text/javascript', body }));
+      await ctx.route(new RegExp(`/onepicard2/src/${file.replace('.', '\\.')}`), (r) => r.fulfill({ contentType: 'text/javascript', body }));
     }
     // 난수를 고정해 실패를 다시 볼 수 있게 한다. 다른 판을 보려면 SEED=숫자.
     await ctx.addInitScript((seed) => {

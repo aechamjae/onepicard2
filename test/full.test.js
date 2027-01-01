@@ -1,4 +1,4 @@
-// 진짜 카드로 끝까지 가는지 본다. 판수를 늘리려면: GAMES=10 node --test season2/test/full.test.js
+// 진짜 카드로 끝까지 가는지 본다. 판수를 늘리려면: GAMES=10 node --test test/full.test.js
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { CARDS, FACTIONS } from '../src/cards.js';

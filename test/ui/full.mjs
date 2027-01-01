@@ -108,11 +108,4 @@ run('처음부터 끝까지', async ({ open, check, eq }) => {
     ].map((f) => f());
   }));
 
-  // 시즌1: 열어서 전적이 그대로 보인다
-  const s1 = await open({ storage: settings });
-  await s1.goto((await s1.evaluate(() => location.origin)) + '/');
-  eq('시즌1을 열어도 전적 그대로', await s1.evaluate(() => JSON.parse(localStorage.getItem('record'))), old);
-  await s1.click('#stats-btn');
-  check('시즌1 전적 화면에 3승 2패', (await s1.innerText('#stats')).includes('3승 2패'));
-  await s1.shot('09-season1');
 });

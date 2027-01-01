@@ -2,7 +2,7 @@
   "name": "원피카 2",
   "short_name": "원피카 2",
   "description": "덱을 직접 짜고 속성 반응을 터뜨리는 해적 카드게임",
-  "id": "/onepicard/season2/",
+  "id": "/onepicard2/",
   "start_url": "./",
   "scope": "./",
   "display": "fullscreen",
