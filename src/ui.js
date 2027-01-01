@@ -84,7 +84,7 @@ function selectedTargetKind() {
   return undefined;
 }
 
-const compactQuery = matchMedia('(orientation: landscape) and (max-height: 520px)');
+const compactQuery = matchMedia('(orientation: landscape) and (max-height: 520px), (orientation: portrait) and (max-width: 600px)');
 const isMyTurn = () => state && state.current === ME && state.winner === null && !busy;
 
 // ── 그리기 ──
@@ -1150,7 +1150,6 @@ $('deck-close').onclick = () => { $('deck-ov').hidden = true; };
 $('deck-ov').onclick = (e) => { if (e.target.id === 'deck-ov') $('deck-ov').hidden = true; };
 $('log-close').onclick = () => { $('log-ov').hidden = true; };
 $('log-ov').onclick = (e) => { if (e.target.id === 'log-ov') $('log-ov').hidden = true; };
-$('portrait-btn').onclick = () => document.body.classList.add('allow-portrait');
 $('rules-close').onclick = () => { $('rules').hidden = true; };
 $('rules').onclick = (e) => { if (e.target.id === 'rules') $('rules').hidden = true; };
 $('inspect').onclick = () => { $('inspect').hidden = true; };

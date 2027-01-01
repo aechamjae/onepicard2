@@ -16,7 +16,7 @@
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-title" content="원피카 2">
   <meta name="application-name" content="원피카 2">
-  <link rel="stylesheet" href="style.css?v=202701011024">
+  <link rel="stylesheet" href="style.css?v=202701011056">
 </head>
 <body>
   <div class="sea" aria-hidden="true"></div>
@@ -69,15 +69,6 @@
       <h2 class="title">📜 항해 일지</h2>
       <ol id="log"></ol>
       <button id="log-close">닫기</button>
-    </div>
-  </div>
-
-  <div id="rotate" class="overlay">
-    <div class="panel">
-      <div class="rotate-phone" aria-hidden="true">📱</div>
-      <h2 class="title">가로로 돌려 주세요</h2>
-      <p class="sub">원피카 2는 가로 화면에 맞춰져 있어요.</p>
-      <button id="portrait-btn" class="ghost">그냥 세로로 할게요</button>
     </div>
   </div>
 
@@ -355,7 +346,7 @@
   <!-- 홈 화면 앱이나 캐시가 예전 index.html을 쓰고 있으면, 최신 버전 번호(version.json)를 캐시 없이 받아 와 새 주소로 다시 연다. -->
   <script>
     (function () {
-      var BUILD = '?v=202701011024'.slice(3);
+      var BUILD = '?v=202701011056'.slice(3);
       fetch('version.json?t=' + Date.now(), { cache: 'no-store' })
         .then(function (r) { return r.ok ? r.json() : null; })
         .then(function (j) {
@@ -372,28 +363,28 @@
   <script type="importmap">
     {
       "imports": {
-        "./src/attrs.js": "./src/attrs.js?v=202701011024",
-        "./src/cards.js": "./src/cards.js?v=202701011024",
-        "./src/synergies.js": "./src/synergies.js?v=202701011024",
-        "./src/decks.js": "./src/decks.js?v=202701011024",
-        "./src/deck.js": "./src/deck.js?v=202701011024",
-        "./src/draft.js": "./src/draft.js?v=202701011024",
-        "./src/save.js": "./src/save.js?v=202701011024",
-        "./src/engine.js": "./src/engine.js?v=202701011024",
-        "./src/ai.js": "./src/ai.js?v=202701011024",
-        "./src/difficulty.js": "./src/difficulty.js?v=202701011024",
-        "./src/matchups.js": "./src/matchups.js?v=202701011024",
-        "./src/conditions.js": "./src/conditions.js?v=202701011024",
-        "./src/stats.js": "./src/stats.js?v=202701011024",
-        "./src/fx.js": "./src/fx.js?v=202701011024",
-        "./src/notice.js": "./src/notice.js?v=202701011024",
-        "./src/ui-card.js": "./src/ui-card.js?v=202701011024",
-        "./src/ui-gacha.js": "./src/ui-gacha.js?v=202701011024",
-        "./src/ui-build.js": "./src/ui-build.js?v=202701011024",
-        "./src/ui-draft.js": "./src/ui-draft.js?v=202701011024"
+        "./src/attrs.js": "./src/attrs.js?v=202701011056",
+        "./src/cards.js": "./src/cards.js?v=202701011056",
+        "./src/synergies.js": "./src/synergies.js?v=202701011056",
+        "./src/decks.js": "./src/decks.js?v=202701011056",
+        "./src/deck.js": "./src/deck.js?v=202701011056",
+        "./src/draft.js": "./src/draft.js?v=202701011056",
+        "./src/save.js": "./src/save.js?v=202701011056",
+        "./src/engine.js": "./src/engine.js?v=202701011056",
+        "./src/ai.js": "./src/ai.js?v=202701011056",
+        "./src/difficulty.js": "./src/difficulty.js?v=202701011056",
+        "./src/matchups.js": "./src/matchups.js?v=202701011056",
+        "./src/conditions.js": "./src/conditions.js?v=202701011056",
+        "./src/stats.js": "./src/stats.js?v=202701011056",
+        "./src/fx.js": "./src/fx.js?v=202701011056",
+        "./src/notice.js": "./src/notice.js?v=202701011056",
+        "./src/ui-card.js": "./src/ui-card.js?v=202701011056",
+        "./src/ui-gacha.js": "./src/ui-gacha.js?v=202701011056",
+        "./src/ui-build.js": "./src/ui-build.js?v=202701011056",
+        "./src/ui-draft.js": "./src/ui-draft.js?v=202701011056"
       }
     }
   </script>
-  <script type="module" src="src/ui.js?v=202701011024"></script>
+  <script type="module" src="src/ui.js?v=202701011056"></script>
 </body>
 </html>

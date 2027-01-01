@@ -63,6 +63,13 @@ const FACES = [['Jua', 400], ['Noto Sans KR', 400], ['Noto Sans KR', 700], ['Not
 
 export const PHONE = { width: 844, height: 390 };
 export const SMALL = { width: 667, height: 375 };
+// 실제 기기에서 게임이 차지하는 크기. 주소창이 있는 Safari와 앱 안의 창까지 넣는다.
+export const DEVICES = Object.fromEntries([
+  ['아이폰 가로 Safari', 734, 331], ['아이폰 SE 가로 Safari', 667, 331], ['아이폰 가로', 852, 393], ['아이폰 큰 것 가로', 932, 430],
+  ['아이폰 세로', 393, 852], ['아이폰 세로 Safari', 390, 664], ['작은 폰 세로', 360, 740],
+  ['아이패드 가로', 1180, 820], ['아이패드 가로 Safari', 1180, 746], ['아이패드 미니 가로', 1133, 744], ['아이패드 13 가로', 1366, 1024],
+  ['아이패드 앱 안', 860, 745], ['아이패드 세로', 820, 1180], ['아이패드 반쪽', 590, 820], ['PC', 1920, 1080],
+].map(([n, width, height]) => [`${n} ${width}×${height}`, { width, height }]));
 
 // 확인 하나를 돌린다. body({ open, check, eq })의 확인이 하나라도 틀리거나 콘솔 오류가 있으면 실패(종료 코드 1).
 export async function run(name, body) {
