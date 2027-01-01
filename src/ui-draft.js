@@ -73,7 +73,7 @@ function render() {
     if (mate) item.insertAdjacentHTML('beforeend', '<span class="link">🔗</span>');
     box.append(item);
   }
-  if (!draft.offer) box.innerHTML = `<div class="draft-done"><span>${CARDS[draft.main].art}</span><b>★ ${CARDS[draft.main].name}</b></div>`;
+  if (!draft.offer) box.innerHTML = `<div class="draft-done"><span class="art-icon">${CARDS[draft.main].art}</span><b>★ ${CARDS[draft.main].name}</b></div>`;
 }
 
 function showList() {

@@ -847,7 +847,7 @@ a.ghost { font-family: var(--display); border-radius: 999px; color: var(--ink); 
 .decks-list > :first-child { margin-left: auto; } .decks-list > :last-child { margin-right: auto; }
 .main-pick { flex: none; display: grid; justify-items: center; gap: 14px; padding: 12px 10px 8px; border-radius: 18px; border: 3px solid transparent; cursor: pointer; -webkit-touch-callout: none; }
 .main-pick .card { --cw: 130px; }
-.main-pick .card .text { display: -webkit-box; -webkit-line-clamp: 4; -webkit-box-orient: vertical; overflow: hidden; font-size: .62rem; padding: 2px 4px; }
+.main-pick .card .text { display: -webkit-box; -webkit-line-clamp: 7; -webkit-box-orient: vertical; overflow: hidden; font-size: .62rem; padding: 2px 4px; }
 .main-pick.on { border-color: var(--gold); background: #ffd96a24; }
 .main-pick.locked .card { filter: grayscale(.85) brightness(.6); }
 .pick-name { max-width: 136px; font-family: var(--display); font-size: .82rem; color: var(--ink-dim); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -949,7 +949,7 @@ a.ghost { font-family: var(--display); border-radius: 999px; color: var(--ink); 
 .ring-body { display: flex; align-items: center; justify-content: center; gap: 8px 24px; text-align: left; flex-wrap: wrap; }
 .ring { flex: none; width: min(290px, calc(100dvh - 80px)); }
 .ring svg { display: block; width: 100%; }
-.ring-text, .rules li, .more-main, #faction-list .fdesc, .coach-bubble { word-break: keep-all; }
+.ring-text, .rules li, .notice-ver li, .more-main, #faction-list .fdesc, .coach-bubble { word-break: keep-all; }
 .ring-text { flex: 1 1 240px; max-width: 340px; font-size: .95rem; line-height: 1.5; }
 .ring-text p { margin: 0 0 8px; }
 .ring-text .sub { font-size: .8rem; }
@@ -1054,3 +1054,6 @@ button.stats-row { min-height: 40px; }
 .coach-bubble button { min-height: 40px; }
 .coach-bubble .doit { margin-top: 0; }
 @media (max-height: 520px) { .coach-bubble { width: min(320px, calc(100vw - 24px)); padding: 9px 12px 8px; font-size: .82rem; line-height: 1.42; } .coach-bubble .nav { margin-top: 5px; } }
+
+/* 글꼴에 흑백 그림 글자가 들어 있는 이모지(⚾ 등)도 색이 있는 그림으로 나오게 */
+.emoji, .emblem, .art-icon { font-family: 'Apple Color Emoji', 'Segoe UI Emoji', 'Noto Color Emoji', sans-serif; }

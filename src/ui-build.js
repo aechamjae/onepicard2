@@ -179,7 +179,7 @@ const sameMain = () => listItems().filter((x) => x.deck.id && x.deck.main === de
 
 function renderBuild() {
   const main = CARDS[deck.main];
-  $('build-title').textContent = from ? `${CARDS[from].name} ×${deck.cards[from]}` : `${main.art} ${main.name}`;
+  $('build-title').innerHTML = from ? `${CARDS[from].name} ×${deck.cards[from]}` : `<span class="art-icon">${main.art}</span> ${main.name}`;
   $('build-ask').textContent = from ? '무엇으로 바꿀까요? 비용이 비슷한 카드부터 보여요.' : '바꾸고 싶은 카드를 누르세요. 길게 누르면 자세히 보여요.';
   for (const [id, text, on] of [['build-reset', '↩️ 처음 덱으로', deck.id], ['build-del', '🗑️ 이 덱 지우기', deck.id && sameMain().length > 1]]) {
     $(id).textContent = text;

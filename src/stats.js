@@ -224,7 +224,7 @@ function renderMains(body) {
   const rows = document.createElement('div');
   rows.className = 'stats-rows two';
   for (const { f, id, r } of all) {
-    const el = barRow(`${FACTIONS[f].emblem} ${CARDS[id].art} ${CARDS[id].name}`, 0, 0, { tag: 'div' });
+    const el = barRow(`${FACTIONS[f].emblem} <span class="art-icon">${CARDS[id].art}</span> ${CARDS[id].name}`, 0, 0, { tag: 'div' });
     el.querySelector('.bar').className = `bar${r < 0.5 ? ' lo' : ''}`;
     el.querySelector('.bar i').style.width = `${(r ?? 0) * 100}%`;
     el.querySelector('.num').innerHTML = r === undefined ? '아직 없음' : `<b>${(r * 100).toFixed(1)}%</b>`;

@@ -1,4 +1,5 @@
 import { run, SMALL } from './helper.mjs';
+import { FACTIONS } from '../../src/cards.js';
 
 run('메인 고르기와 카드 바꾸기', async ({ open, check, eq }) => {
   // 해적단의 카드 이름을 박지 않으려고 화면 안에서 고른다.
@@ -155,6 +156,15 @@ run('메인 고르기와 카드 바꾸기', async ({ open, check, eq }) => {
   await full.tap('#build-slots .card'); await full.tap('#build-pool .card');
   check('가득 찼다고 알린다', (await full.innerText('#toast')).includes('가득'));
   eq('옛 덱은 그대로 5개', (await full.save()).decks.length, 5);
+
+  // 모든 해적단의 메인 설명이 작은 폰에서도 잘리지 않는다
+  const t = await open({ viewport: SMALL, storage: { 's2:save': { ...base, allCards: true, freeUsed: Object.keys(FACTIONS) } } });
+  for (const f of Object.keys(FACTIONS)) {
+    await t.click(`.faction.f-${f}`);
+    eq(`${FACTIONS[f].name} 메인 설명이 다 보인다`, await t.evaluate(() => { const box = document.querySelector('#decks .wide-panel'); return [...document.querySelectorAll('.main-pick .text')].filter((e) => e.scrollHeight > e.clientHeight + 1).map((e) => e.textContent).concat(box.scrollHeight > box.clientHeight + 1 ? ['화면 넘침'] : []); }), []);
+    await t.shot(`03-all-${f}`);
+    await t.click('#decks-back');
+  }
 
   for (const [at, viewport] of [['844×390', undefined], ['667×375', SMALL], ['1280×800', { width: 1280, height: 800 }], ['세로 390×844', { width: 390, height: 844 }]]) {
     const m = await open({ viewport, storage: { 's2:save': { ...base, owned: I.mains, decks: [d('d1', '이름이 아주아주 긴 덱', m0, mixed)] } } });
