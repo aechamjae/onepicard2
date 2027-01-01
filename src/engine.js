@@ -336,9 +336,6 @@ function strike(s, source, target) {
   return bonus;
 }
 
-// 지금은 늘 null. 화면이 아직 불러온다. 거기서 지우면 없앤다.
-export const reactionOf = () => null;
-
 // 불을 붙인다.
 function ignite(s, crew) {
   crew.burning = true;

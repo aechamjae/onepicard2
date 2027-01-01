@@ -12,6 +12,3 @@ export const ATTRS = {
 
 // attr이 targetAttr에 강한지. 어느 쪽이든 속성이 없으면 false.
 export const isStrong = (attr, targetAttr) => !!targetAttr && ATTRS[attr]?.beats === targetAttr;
-
-// 화면과 도구가 아직 불러온다. 거기서 다 지우면 없앤다.
-export const REACTIONS = {};
