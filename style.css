@@ -842,7 +842,7 @@ a.ghost { font-family: var(--display); border-radius: 999px; color: var(--ink); 
 .decks-foot .ghost { font-size: .88rem; padding: 0 14px; }
 #decks-play { min-width: 130px; font-size: 1.1rem; }
 @media (max-width: 900px) { .decks-list { gap: 2px; padding-inline: 4px; } .main-pick .card { --cw: 124px; } }
-@media (max-width: 760px) { .decks-list { gap: 4px; padding-inline: 2px; } .main-pick { padding-inline: 5px; } .main-pick .card { --cw: 102px; } .more-main { width: 96px; } }
+@media (max-width: 760px) { .decks-list { gap: 4px; padding-inline: 2px; } .main-pick { padding-inline: 5px; } .main-pick .card { --cw: 102px; } .pick-name { max-width: 106px; } .more-main { width: 96px; } }
 @media (orientation: portrait) and (max-width: 640px) { .decks-foot { flex-wrap: wrap; } #decks-info { flex-basis: 100%; } .decks-foot button { flex: 1; } }
 
 /* ── 카드 바꾸기 ── */
