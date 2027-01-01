@@ -1,34 +1,24 @@
-// 🃏 덱 고르기와 덱 짜기 화면. 규칙은 deck.js, 저장은 save.js에 맡긴다.
+// 🃏 메인 고르기와 카드 바꾸기 화면. 규칙은 deck.js, 저장은 save.js에 맡긴다.
+// 메인을 고르면 덱은 이미 완성돼 있다. 카드를 바꾸면 저절로 저장된다.
 import { CARDS, FACTIONS } from './cards.js';
-import { ATTRS, REACTIONS } from './attrs.js';
 import { SYNERGIES } from './synergies.js';
-import { RECOMMENDED } from './decks.js';
-import { DECK_SIZE, MAX_COPIES, countCards, fillDeck, mainsOf, poolFor, validateDeck } from './deck.js';
+import { autoDeck, fillDeck, mainsOf, poolFor, swapCard, validateDeck } from './deck.js';
 import { loadSave, ownsMain, putDeck, removeDeck } from './save.js';
 import { $, cardEl, inspectCard, holdable, toast, josa } from './ui-card.js';
 import { openGacha } from './ui-gacha.js';
 
-const LIMIT = 5; // 해적단마다 저장할 수 있는 덱 수(save.js와 같다)
-
 let faction = null;
 let opts = {};
-let deck = null; // 고치는 중인 덱
-let savedJson = ''; // 마지막으로 저장한 모습. 다르면 나갈 때 묻는다
-let filter = { attr: 'all', cost: 'all' }; // attr: 'main' | 'all' | 속성
-let infoTab = false; // 오른쪽 아래: 카드 목록 | 반응·시너지
+let items = []; // 고를 수 있는 덱: { key, deck, locked }. key는 저장한 덱의 id, 저장한 적 없으면 메인 id
+let picked = null; // 고른 덱의 key
+let deck = null; // 카드를 바꾸는 중인 덱
+let from = null; // 바꾸려고 누른 카드
+let fresh = null; // 방금 들어온 카드
 
 const byCost = (a, b) => CARDS[a].cost - CARDS[b].cost || CARDS[a].name.localeCompare(CARDS[b].name);
-const total = (d) => countCards(d) + (d.main ? 1 : 0);
 export const isPartner = (a, b) => SYNERGIES.some((y) => (y.a === a && y.b === b) || (y.a === b && y.b === a));
 
 // ── 덱의 요약. 드래프트 화면도 함께 쓴다 ──
-
-// 이 덱 안에서 낼 수 있는 반응. 선원은 공격으로, 적을 고르는 전술은 효과로 속성을 묻힌다.
-export function reactionsIn(d) {
-  const attrs = new Set([d.main, ...Object.keys(d.cards)].filter(Boolean).map((id) => CARDS[id])
-    .filter((c) => c.type === 'crew' || c.target === 'foeCrew').map((c) => c.attr));
-  return Object.entries(REACTIONS).filter(([, r]) => attrs.has(r.mark) && attrs.has(r.attr)).map(([id]) => id);
-}
 
 // 시너지: 완성된 것(done)과 한쪽만 있는 것(missing). 이 덱에 넣을 수 없는 짝은 뺀다.
 export function synergiesIn(d) {
@@ -47,11 +37,6 @@ export function curveHtml(d) {
   return bins.map((n, c) => `<span title="비용 ${c}${c === 7 ? ' 이상' : ''}: ${n}장"><b>${n || ''}</b><i style="height:${(n / max) * 100}%"></i><small>${c}${c === 7 ? '+' : ''}</small></span>`).join('');
 }
 
-export const reactionsHtml = (d) => reactionsIn(d).map((id) => {
-  const r = REACTIONS[id];
-  return `<span class="re" title="${r.text}">${ATTRS[r.mark].icon}←${ATTRS[r.attr].icon} <b>${r.name}</b></span>`;
-}).join('') || '<span class="none">아직 낼 수 있는 반응이 없어요.</span>';
-
 export function synergiesHtml(d) {
   const { done, missing } = synergiesIn(d);
   const has = (id) => id === d.main || d.cards[id] > 0;
@@ -60,27 +45,115 @@ export function synergiesHtml(d) {
     || '<span class="none">시너지가 될 카드가 아직 없어요.</span>';
 }
 
-// ── 덱 고르기 ──
+// ── 메인 고르기 ──
 
-// onPlay(deck): 대전에 쓸 덱을 골랐을 때. allowRecommended: 추천 덱도 고를 수 있게 한다(친구와 대결).
-export function openDecks(factionId, { onPlay, onBack = () => {}, allowRecommended = false, who = '', playLabel = '⚔️ 대전' } = {}) {
+// onPlay(deck): 대전에 쓸 덱을 골랐을 때. anyMain: 안 가진 메인도 고를 수 있게 한다(친구와 대결).
+// main: 처음에 골라 둘 메인(방금 뽑은 카드).
+export function openDecks(factionId, { onPlay, onBack = () => {}, anyMain = false, main = null, who = '', playLabel = '⚔️ 대전' } = {}) {
   faction = factionId;
-  opts = { onPlay, onBack, allowRecommended, who, playLabel };
-  renderDecks();
-  $('build').hidden = true;
-  $('decks').hidden = false;
+  opts = { onPlay, onBack, anyMain, who, playLabel };
+  picked = anyMain ? null : lastKey();
+  showDecks(main);
 }
 
 export function closeDecks() {
   $('decks').hidden = true;
   $('build').hidden = true;
-  $('build-leave').hidden = true;
 }
 
-// 대전에 쓸 수 없는 이유. 쓸 수 있으면 null.
-function whyNot(save, d) {
-  if (d.main && !ownsMain(save, d.main)) return '이 메인 카드가 아직 없어요.';
-  return validateDeck(d)[0] ?? null;
+const lastKey = () => { try { return localStorage.getItem(`s2:last:${faction}`); } catch { return null; } };
+function pickItem(key) {
+  picked = key;
+  if (!opts.anyMain) try { localStorage.setItem(`s2:last:${faction}`, key); } catch {}
+}
+
+// 장수가 모자란 옛 덱은 추천 덱으로 채운다. 그래도 규칙에 안 맞으면 추천 덱을 쓴다.
+function complete(d) {
+  const full = fillDeck(d);
+  return validateDeck(full).length ? { ...full, cards: autoDeck(d.main).cards } : full;
+}
+
+// 저장한 덱은 모두 보이고, 저장한 덱이 없는 메인은 추천 덱으로 나온다.
+function listItems() {
+  const save = loadSave();
+  const mains = mainsOf(faction);
+  const can = (id) => opts.anyMain || ownsMain(save, id);
+  const home = mains.find(can); // 메인을 안 정한 옛 덱은 첫 메인에 붙인다
+  const out = [];
+  for (const d of save.decks) {
+    const main = d.main ?? home;
+    if (d.faction !== faction || !main) continue;
+    out.push({ key: d.id, deck: complete({ ...d, main }), locked: !can(main) });
+  }
+  for (const main of mains) {
+    if (can(main) && !out.some((x) => x.deck.main === main)) out.push({ key: main, deck: { ...autoDeck(main), id: '', name: `${CARDS[main].name} 덱` }, locked: false });
+  }
+  return out.sort((a, b) => a.locked - b.locked || mains.indexOf(a.deck.main) - mains.indexOf(b.deck.main));
+}
+
+function showDecks(main = null) {
+  items = listItems();
+  const open = items.filter((x) => !x.locked);
+  const now = open.find((x) => x.deck.main === main) ?? open.find((x) => x.key === picked) ?? open.find((x) => x.deck.main === picked) ?? open[0];
+  picked = now?.key ?? null;
+  renderDecks();
+  $('build').hidden = true;
+  $('decks').hidden = false;
+}
+
+const current = () => items.find((x) => x.key === picked);
+
+function renderDecks() {
+  const save = loadSave();
+  const f = FACTIONS[faction];
+  $('decks-title').textContent = `${opts.who ? `${opts.who} · ` : ''}${f.emblem} 메인 카드를 고르세요`;
+  $('decks-gacha').textContent = `🎁 뽑기 · ${save.tickets}장`;
+  const box = $('decks-list');
+  box.innerHTML = '';
+  for (const { key, deck: d, locked } of items) {
+    const item = document.createElement('div');
+    item.className = `main-pick${key === picked ? ' on' : ''}${locked ? ' locked' : ''}`;
+    item.dataset.key = key;
+    item.dataset.main = d.main;
+    const el = cardEl({ uid: key, defId: d.main }, faction, { inHand: true });
+    holdable(el, () => {
+      if (locked) { toast('이 메인 카드가 아직 없어요. 뽑기로 얻을 수 있어요.'); return; }
+      pickItem(key);
+      renderDecks();
+    }, () => inspectCard({ uid: d.main, defId: d.main }, faction));
+    item.append(el);
+    const label = document.createElement('span');
+    label.className = 'pick-name';
+    label.textContent = locked ? `🔒 ${d.name}` : d.id ? d.name : '추천 덱';
+    item.append(label);
+    box.append(item);
+  }
+  const left = opts.anyMain ? 0 : mainsOf(faction).filter((id) => !ownsMain(save, id)).length;
+  if (left) box.append(button('more-main', `<span>🎁</span>메인 뽑기<small>${left}장 남음</small>`, toGacha));
+  box.querySelector('.on')?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+  const now = current();
+  const y = now && SYNERGIES.find((s) => s.a === now.deck.main || s.b === now.deck.main);
+  const mate = y && (y.a === now.deck.main ? y.b : y.a);
+  const info = $('decks-info');
+  info.textContent = '';
+  if (!now) info.textContent = '메인 카드를 뽑으면 바로 대전할 수 있어요.';
+  else if (y && now.deck.cards[mate]) info.innerHTML = `🔗 짝 <b>${CARDS[mate].name}</b> — ${y.text}`;
+  else if (y) info.innerHTML = `🔗 짝 <b>${CARDS[mate].name}</b> 카드가 이 덱에 없어요.`;
+  $('decks-play').textContent = opts.playLabel;
+  $('decks-play').disabled = !now;
+  $('decks-edit').disabled = !now;
+  // 친구와 대결에서 안 가진 메인은 추천 덱 그대로 쓴다
+  $('decks-edit').hidden = !!now && !now.deck.id && !ownsMain(save, now.deck.main);
+}
+
+const toGacha = () => openGacha(faction, { onClose: (got) => showDecks(got) });
+
+function button(cls, html, onclick) {
+  const b = document.createElement('button');
+  b.className = cls;
+  b.innerHTML = html;
+  b.onclick = onclick;
+  return b;
 }
 
 function playWith(d) {
@@ -88,253 +161,117 @@ function playWith(d) {
   opts.onPlay({ faction: d.faction, main: d.main, cards: { ...d.cards }, name: d.name });
 }
 
-function renderDecks() {
-  const save = loadSave();
-  const f = FACTIONS[faction];
-  $('decks-title').textContent = `${opts.who ? `${opts.who} · ` : ''}${f.emblem} ${f.name}`;
-  $('decks-gacha').textContent = `🎁 뽑기 · ${save.tickets}장`;
-  const box = $('decks-list');
-  box.innerHTML = '';
-  const mine = save.decks.filter((d) => d.faction === faction);
-  for (const d of mine) {
-    const why = whyNot(save, d);
-    const tile = deckTile(d, why);
-    const acts = tile.querySelector('.tile-acts');
-    acts.append(button('tile-play', opts.playLabel, () => playWith(d), !!why));
-    acts.append(button('tile-edit ghost', '✏️ 고치기', () => openBuild(d)));
-    const del = button('tile-del ghost', '🗑️', () => {
-      if (!del.classList.contains('sure')) { del.classList.add('sure'); del.textContent = '정말 지우기'; return; }
-      removeDeck(loadSave(), d.id);
-      renderDecks();
-    });
-    del.setAttribute('aria-label', '덱 지우기');
-    acts.append(del);
-    box.append(tile);
-  }
-  if (mine.length < LIMIT) {
-    const add = button('deck-new', `<span>＋</span>새 덱 짜기<small>${mine.length} / ${LIMIT}</small>`, () => openBuild({ faction, main: null, cards: {}, name: `내 덱 ${mine.length + 1}` }));
-    add.id = 'deck-new';
-    box.append(add);
-  }
-  const rec = $('decks-rec');
-  rec.innerHTML = '';
-  $('decks-rec-title').hidden = !opts.allowRecommended;
-  if (!opts.allowRecommended) return;
-  for (const main of mainsOf(faction).filter((id) => RECOMMENDED[id])) {
-    const d = { faction, main, cards: RECOMMENDED[main].cards, name: CARDS[main].name };
-    const tile = deckTile(d, null);
-    tile.classList.add('rec');
-    tile.querySelector('.tile-acts').append(button('tile-play', opts.playLabel, () => playWith(d)));
-    rec.append(tile);
-  }
-}
-
-function button(cls, html, onclick, disabled = false) {
-  const b = document.createElement('button');
-  b.className = cls;
-  b.innerHTML = html;
-  b.onclick = onclick;
-  b.disabled = disabled;
-  return b;
-}
-
-const escape = (t) => String(t).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
-
-function deckTile(d, why) {
-  const el = document.createElement('div');
-  el.className = `deck-tile f-${d.faction}`;
-  el.innerHTML = `<div class="tile-art">${d.main ? CARDS[d.main].art : '❔'}</div>
-    <div class="tile-info"><b>${escape(d.name)}</b><span>★ ${d.main ? CARDS[d.main].name : '메인 없음'} · ${total(d)}/${DECK_SIZE}</span>
-      ${why ? `<span class="why">${why}</span>` : ''}</div>
-    <div class="tile-acts"></div>`;
-  return el;
-}
-
-// ── 덱 짜기 ──
+// ── 카드 바꾸기 ──
 
 function openBuild(d) {
-  deck = { ...d, cards: { ...d.cards } };
-  savedJson = JSON.stringify(deck);
-  filter = { attr: deck.main ? 'all' : 'main', cost: 'all' };
-  infoTab = false;
-  $('build-name').value = deck.name;
+  deck = d;
+  from = null;
+  fresh = null;
   $('decks').hidden = true;
   $('build').hidden = false;
-  $('build-leave').hidden = true;
-  renderFilters();
-  renderPool();
-  $('build-pool').scrollTop = 0;
-  renderDeck();
+  $('build-play').textContent = opts.playLabel;
+  renderBuild();
+  $('build-slots').scrollTop = 0;
 }
 
-const isDirty = () => JSON.stringify(deck) !== savedJson;
+// 이 메인으로 저장한 덱들(메인을 안 정한 옛 덱도 붙은 메인으로 센다)
+const sameMain = () => listItems().filter((x) => x.deck.id && x.deck.main === deck.main);
 
-function saveBuild() {
-  const before = loadSave();
-  const after = putDeck(before, deck);
-  if (after === before) { toast(`덱은 해적단마다 ${LIMIT}개까지예요.`); return false; }
-  const saved = deck.id ? after.decks.find((d) => d.id === deck.id) : after.decks.at(-1);
-  deck = { ...saved, cards: { ...saved.cards } };
-  savedJson = JSON.stringify(deck);
-  $('build-name').value = deck.name;
-  renderDeck();
-  return true;
-}
-
-function leave() {
-  if (isDirty()) { $('build-leave').hidden = false; return; }
-  backToDecks();
-}
-function backToDecks() {
-  $('build-leave').hidden = true;
-  $('build').hidden = true;
-  renderDecks();
-  $('decks').hidden = false;
-}
-
-function renderFilters() {
-  const box = $('build-attrs');
-  box.innerHTML = '';
-  for (const [id, label, name] of [['main', '★', '메인 카드'], ['all', '전체', '일반 카드 전체'], ...Object.entries(ATTRS).map(([id, a]) => [id, a.icon, `${a.name} 속성`])]) {
-    const b = button(`chip-btn${filter.attr === id ? ' on' : ''}`, label, () => setFilter({ attr: id }));
-    b.dataset.attr = id;
-    b.setAttribute('aria-label', name);
-    b.setAttribute('aria-pressed', String(filter.attr === id));
-    b.title = name;
-    box.append(b);
+function renderBuild() {
+  const main = CARDS[deck.main];
+  $('build-title').textContent = from ? `${CARDS[from].name} ×${deck.cards[from]}` : `${main.art} ${main.name}`;
+  $('build-ask').textContent = from ? '무엇으로 바꿀까요? 비용이 비슷한 카드부터 보여요.' : '바꾸고 싶은 카드를 누르세요. 길게 누르면 자세히 보여요.';
+  for (const [id, text, on] of [['build-reset', '↩️ 처음 덱으로', deck.id], ['build-del', '🗑️ 이 덱 지우기', deck.id && sameMain().length > 1]]) {
+    $(id).textContent = text;
+    $(id).classList.remove('sure');
+    $(id).hidden = !!from || !on;
   }
-  $('build-cost').value = filter.cost;
-  $('build-cost').disabled = filter.attr === 'main';
+  $('build-play').hidden = !!from;
+  $('build-slots').hidden = !!from;
+  $('build-pool').hidden = !from;
+  if (from) renderPool();
+  else renderSlots();
 }
 
-function setFilter(change) {
-  filter = { ...filter, ...change };
-  renderFilters();
-  renderPool();
-  $('build-pool').scrollTop = 0;
+function cardItem(id, note, onTap) {
+  const item = document.createElement('div');
+  item.className = 'pool-item';
+  item.dataset.id = id;
+  const el = cardEl({ uid: id, defId: id }, faction, { inHand: true });
+  holdable(el, onTap, () => inspectCard({ uid: id, defId: id }, faction));
+  item.append(el);
+  item.insertAdjacentHTML('beforeend', `<span class="pool-n">${note}</span>`);
+  if (isPartner(deck.main, id)) item.insertAdjacentHTML('beforeend', '<span class="link" title="메인 카드의 시너지 짝">🔗</span>');
+  return item;
 }
 
-const costMatches = (id) => filter.cost === 'all' || (filter.cost === '7' ? CARDS[id].cost >= 7 : CARDS[id].cost === Number(filter.cost));
+function renderSlots() {
+  const box = $('build-slots');
+  box.innerHTML = '';
+  for (const id of Object.keys(deck.cards).sort(byCost)) {
+    const item = cardItem(id, `×${deck.cards[id]}`, () => { from = id; renderBuild(); $('build-pool').scrollTop = 0; });
+    item.classList.toggle('fresh', id === fresh);
+    box.append(item);
+  }
+  box.querySelector('.fresh')?.scrollIntoView({ block: 'nearest' });
+}
 
 function renderPool() {
   const box = $('build-pool');
   box.innerHTML = '';
-  const save = loadSave();
-  const picking = filter.attr === 'main';
-  const ids = picking ? mainsOf(faction)
-    : poolFor(faction).filter((id) => (filter.attr === 'all' || CARDS[id].attr === filter.attr) && costMatches(id))
-      .sort((a, b) => (CARDS[a].tier === 'common') - (CARDS[b].tier === 'common') || byCost(a, b));
-  for (const id of ids) {
-    const item = document.createElement('div');
-    item.className = 'pool-item';
-    item.dataset.id = id;
-    const el = cardEl({ uid: id, defId: id }, faction, { inHand: true });
-    if (picking) {
-      const owned = ownsMain(save, id);
-      item.classList.toggle('locked', !owned);
-      holdable(el, () => (owned ? setMain(id) : toast('아직 없는 메인 카드예요. 뽑기로 얻을 수 있어요.')), () => inspectCard({ uid: id, defId: id }, faction));
-    } else holdable(el, () => add(id), () => inspectCard({ uid: id, defId: id }, faction));
-    item.append(el);
-    item.insertAdjacentHTML('beforeend', '<span class="pool-n"></span>');
-    box.append(item);
+  const gap = (id) => Math.abs(CARDS[id].cost - CARDS[from].cost);
+  const ids = poolFor(faction).filter((id) => !deck.cards[id]).sort((a, b) => gap(a) - gap(b) || byCost(a, b));
+  for (const id of ids) box.append(cardItem(id, '', () => swap(id)));
+}
+
+// 바꾸고 바로 저장한다. 저장하지 못하면 바꾸지 않는다.
+function swap(to) {
+  const next = swapCard(deck, from, to);
+  if (next === deck) return;
+  if (!store({ ...deck, cards: next.cards })) return;
+  const lost = isPartner(deck.main, from);
+  toast(lost ? '🔗 메인의 짝이 빠졌어요. 시너지가 터지지 않아요.' : `${josa(CARDS[from].name, '을', '를')} ${CARDS[to].name}(으)로 바꿨어요.`);
+  fresh = to;
+  from = null;
+  renderBuild();
+}
+
+function store(d) {
+  const before = loadSave();
+  const after = putDeck(before, d);
+  if (after === before) { toast('이 해적단에 저장한 덱이 가득 찼어요. 안 쓰는 덱을 지우거나 처음 덱으로 되돌려 주세요.'); return false; }
+  const saved = d.id ? after.decks.find((x) => x.id === d.id) : after.decks.at(-1);
+  deck = { ...saved, cards: { ...saved.cards } };
+  pickItem(deck.id);
+  return true;
+}
+
+// 한 번 더 눌러야 실행한다.
+function sure(btn, text, run) {
+  if (btn.classList.contains('sure')) { run(); return; }
+  btn.classList.add('sure');
+  btn.textContent = text;
+}
+
+// 이 메인의 덱이 하나뿐이면 저장한 덱을 비운다. 그러면 추천 덱이 나온다.
+function resetDeck() {
+  const { main } = deck;
+  if (sameMain().length > 1) store({ ...deck, cards: autoDeck(main).cards });
+  else {
+    removeDeck(loadSave(), deck.id);
+    deck = { ...autoDeck(main), id: '', name: `${CARDS[main].name} 덱` };
+    pickItem(main);
   }
-  if (!ids.length) box.innerHTML = '<p class="none">여기에 맞는 카드가 없어요.</p>';
-  updatePool();
-}
-
-// 장수와 🔗만 고친다. 다시 그리면 스크롤과 누르던 카드가 흔들린다.
-function updatePool() {
-  const mine = [deck.main, ...Object.keys(deck.cards)].filter(Boolean);
-  const save = loadSave();
-  for (const item of $('build-pool').querySelectorAll('[data-id]')) {
-    const { id } = item.dataset;
-    const n = item.querySelector('.pool-n');
-    if (CARDS[id].tier === 'main') {
-      n.textContent = deck.main === id ? '✔ 고름' : ownsMain(save, id) ? '고르기' : '🔒 아직 없어요';
-      item.classList.toggle('full', deck.main === id);
-      continue;
-    }
-    const have = deck.cards[id] || 0;
-    n.textContent = `${have}/${MAX_COPIES}`;
-    item.classList.toggle('some', have > 0);
-    item.classList.toggle('full', have >= MAX_COPIES);
-    const link = mine.some((x) => x !== id && isPartner(x, id));
-    if (link && !item.querySelector('.link')) item.insertAdjacentHTML('beforeend', '<span class="link" title="덱에 있는 카드와 시너지">🔗</span>');
-    if (!link) item.querySelector('.link')?.remove();
-  }
-}
-
-function setMain(id) {
-  deck.main = id;
-  setFilter({ attr: 'all' });
-  renderDeck();
-}
-
-function add(id) {
-  const n = deck.cards[id] || 0;
-  if (n >= MAX_COPIES) { toast(`같은 카드는 ${MAX_COPIES}장까지예요.`); return; }
-  if (countCards(deck) >= DECK_SIZE - 1) { toast(`일반 카드는 ${DECK_SIZE - 1}장까지예요. 덱 목록에서 눌러 빼세요.`); return; }
-  deck.cards[id] = n + 1;
-  changed();
-}
-
-function removeOne(id) {
-  if (--deck.cards[id] < 1) delete deck.cards[id];
-  changed();
-}
-
-function changed() {
-  updatePool();
-  renderDeck();
-}
-
-function renderDeck() {
-  $('build-count').textContent = `${total(deck)}/${DECK_SIZE}`;
-  $('build-count').classList.toggle('ok', !validateDeck(deck).length);
-  const main = deck.main && CARDS[deck.main];
-  $('build-main').innerHTML = main ? `<span class="mini-art">${main.art}</span><b>★ ${main.name}</b><i>${main.cost}</i>` : '<b>★ 메인 카드를 고르세요</b>';
-  $('build-curve').innerHTML = curveHtml(deck);
-  const { done } = synergiesIn(deck);
-  $('build-tab-list').textContent = `카드 ${countCards(deck)}`;
-  $('build-tab-info').textContent = `반응 ${reactionsIn(deck).length} · 🔗 ${done.length}`;
-  for (const [id, on] of [['build-tab-list', !infoTab], ['build-tab-info', infoTab]]) {
-    $(id).classList.toggle('on', on);
-    $(id).setAttribute('aria-selected', String(on));
-  }
-  $('build-list').hidden = infoTab;
-  $('build-info').hidden = !infoTab;
-  $('build-reactions').innerHTML = reactionsHtml(deck);
-  $('build-synergies').innerHTML = synergiesHtml(deck);
-  const list = $('build-list');
-  const scroll = list.scrollTop;
-  list.innerHTML = '';
-  for (const id of Object.keys(deck.cards).sort(byCost)) {
-    const d = CARDS[id];
-    const b = button('row-card', `<i>${d.cost}</i><span>${ATTRS[d.attr]?.icon ?? ''}</span><b>${d.name}</b><em>×${deck.cards[id]}</em>`, () => {});
-    b.dataset.id = id;
-    b.title = '누르면 1장 빼요';
-    holdable(b, () => removeOne(id), () => inspectCard({ uid: id, defId: id }, faction));
-    list.append(b);
-  }
-  if (!list.children.length) list.innerHTML = '<p class="none">왼쪽 카드를 누르면 1장씩 들어가요. 길게 누르면 자세히 보여요.</p>';
-  list.scrollTop = scroll;
+  fresh = null;
+  renderBuild();
+  toast('처음 덱으로 되돌렸어요.');
 }
 
 $('decks-back').onclick = () => { closeDecks(); opts.onBack(); };
-$('decks-gacha').onclick = () => openGacha(faction, { onClose: renderDecks });
-$('build-back').onclick = leave;
-$('build-save').onclick = () => { if (saveBuild()) toast('덱을 저장했어요.'); };
-$('build-fill').onclick = () => {
-  if (!deck.main) { toast('메인 카드를 먼저 골라 주세요.'); return; }
-  deck = fillDeck(deck);
-  changed();
-  toast(`${josa(CARDS[deck.main].name, '과', '와')} 어울리는 카드로 채웠어요.`);
-};
-$('build-main').onclick = () => setFilter({ attr: 'main' });
-$('build-name').oninput = (e) => { deck.name = e.target.value.trim() || '내 덱'; };
-$('build-cost').onchange = (e) => setFilter({ cost: e.target.value });
-$('build-tab-list').onclick = () => { infoTab = false; renderDeck(); };
-$('build-tab-info').onclick = () => { infoTab = true; renderDeck(); };
-$('leave-save').onclick = () => { if (saveBuild()) backToDecks(); else $('build-leave').hidden = true; };
-$('leave-drop').onclick = backToDecks;
-$('leave-stay').onclick = () => { $('build-leave').hidden = true; };
+$('decks-gacha').onclick = toGacha;
+$('decks-play').onclick = () => playWith(current().deck);
+$('decks-edit').onclick = () => openBuild(current().deck);
+$('build-play').onclick = () => playWith(deck);
+$('build-back').onclick = () => { if (from) { from = null; renderBuild(); } else showDecks(); };
+$('build-reset').onclick = (e) => sure(e.currentTarget, '정말 되돌리기', resetDeck);
+$('build-del').onclick = (e) => sure(e.currentTarget, '정말 지우기', () => { removeDeck(loadSave(), deck.id); showDecks(deck.main); });

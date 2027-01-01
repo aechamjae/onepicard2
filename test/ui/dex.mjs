@@ -1,6 +1,6 @@
 import { run, SMALL } from './helper.mjs';
 import { CARDS, FACTIONS } from '../../src/cards.js';
-import { ATTRS, REACTIONS } from '../../src/attrs.js';
+import { ATTRS } from '../../src/attrs.js';
 import { SYNERGIES } from '../../src/synergies.js';
 import { mainsOf } from '../../src/deck.js';
 
@@ -35,6 +35,8 @@ run('도감과 전적', async ({ open, check, eq }) => {
   await p.tap('#dex-tabs [data-id="flame"]');
   await p.tap(`#dex-cards [data-id="${flameMains[0]}"] .card`);
   const about = await p.innerText('#inspect');
+  const A = ATTRS[CARDS[flameMains[0]].attr];
+  check('자세히 보기에 강한 속성과 약한 속성', about.includes(`${ATTRS[A.beats].icon}에 강함`) && about.includes(`${Object.values(ATTRS).find((x) => ATTRS[x.beats] === A).icon}에 약함`));
   check('자세히 보기에 시너지', about.includes(y.name) && about.includes(CARDS[y.a === flameMains[0] ? y.b : y.a].name));
   await p.shot('07-inspect');
   await p.tap('#inspect'); await p.click('#dex-close');
@@ -42,10 +44,11 @@ run('도감과 전적', async ({ open, check, eq }) => {
   // ── 규칙 ──
   await p.evaluate(() => { document.getElementById('rules-btn2').click(); });
   const rules = await p.innerText('#rules');
-  check('규칙에 여섯 속성', Object.values(ATTRS).every((a) => rules.includes(`${a.icon} ${a.name}`)));
-  check('규칙에 표식·반응·시너지', ['표식', '반응', '시너지'].every((t) => rules.includes(t)));
-  check('규칙에 반응 9개', Object.values(REACTIONS).every((r) => rules.includes(r.name) && rules.includes(r.text)));
-  await p.evaluate(() => document.getElementById('attr-rules').scrollIntoView());
+  check('규칙에 +2와 시너지', ['+2', '시너지'].every((t) => rules.includes(t)));
+  check('없어진 규칙이 남지 않았다', ['표식', '속성 반응'].every((t) => !rules.includes(t)));
+  const ring = await p.locator('#rules .ring svg').getAttribute('aria-label');
+  check('규칙에 속성 고리', Object.values(ATTRS).every((a) => ring.includes(`${a.name}은 ${ATTRS[a.beats].name}에 강함`)), ring);
+  await p.evaluate(() => document.querySelector('#rules .ring').scrollIntoView({ block: 'center' }));
   await p.shot('07-rules');
   await p.click('#rules-close');
 
@@ -58,7 +61,7 @@ run('도감과 전적', async ({ open, check, eq }) => {
   };
   const r = await open();
   await win(r);
-  await r.click('#play-list button:has-text("드래프트")'); await r.click('#diff-list button:has-text("쉬움")');
+  await r.click('#play-list button:has-text("드래프트")'); await r.click('#opts-btn'); await r.click('#diff-list button:has-text("쉬움")'); await r.click('#opts-close');
   await win(r); await win(r);
   eq('모드 → 난이도 → 해적단', await r.evaluate(() => JSON.parse(localStorage.getItem('s2:record'))), { deck: { normal: { flame: { clock: [1, 1] } } }, draft: { easy: { flame: { clock: [2, 2] } } } });
   await r.click('#stats-btn');

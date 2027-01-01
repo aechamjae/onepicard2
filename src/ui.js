@@ -1,17 +1,16 @@
 // 화면 그리기, 연출, 입력 처리. 규칙 판단은 모두 engine.js에 맡긴다.
 import { CARDS, FACTIONS, KEYWORDS } from './cards.js';
-import { ATTRS, REACTIONS } from './attrs.js';
+import { ATTRS } from './attrs.js';
 import { SYNERGIES } from './synergies.js';
-import { RULES, STUN, reactionOf, makeCrew, createGame, applyAction, canPlay, canUseSkill, legalAttackTargets, hasKeyword, targetable } from './engine.js';
+import { RULES, STUN, strongBonus, makeCrew, createGame, applyAction, canPlay, canUseSkill, legalAttackTargets, hasKeyword, targetable } from './engine.js';
 import { aiNextAction } from './ai.js';
-import { mainsOf, poolFor } from './deck.js';
-import { RECOMMENDED } from './decks.js';
+import { autoDeck, mainsOf, poolFor } from './deck.js';
 import { DIFFICULTIES } from './difficulty.js';
 import { openStats, recordResult } from './stats.js';
 import { cardCondition, skillCondition } from './conditions.js';
-import { playAttackFx, playRubberFx, hasAttackFx, playReactionFx, playSynergyFx } from './fx.js';
+import { playAttackFx, playRubberFx, hasAttackFx, playStrongFx, playSynergyFx } from './fx.js';
 import { setupNotice } from './notice.js';
-import { $, sleep, cardEl, stunKey, inspectCard, fullList, toast, fxEnabled, markHtml, tipHtml } from './ui-card.js';
+import { $, sleep, cardEl, stunKey, inspectCard, fullList, toast, fxEnabled, bonusHtml, ringHtml } from './ui-card.js';
 import { autoDraft } from './draft.js';
 import { loadSave, addWin, ownsMain, setDraft } from './save.js';
 import { openDecks } from './ui-build.js';
@@ -127,12 +126,12 @@ function validTargets() {
   };
 }
 
-// 지금 고른 공격자나 적 대상 카드가 이 선원에게 닿으면 터질 반응. 리더 스킬은 닿지 않는다.
-function tipFor(crew) {
-  let defId = null;
-  if (selected?.kind === 'attacker') defId = state.players[ME].board.find((c) => c.uid === selected.uid)?.defId;
-  else if (selected?.kind === 'hand') defId = state.players[ME].hand[selected.index]?.defId;
-  return defId ? reactionOf(crew.mark, CARDS[defId].attr) : null;
+// 지금 고른 공격자나 카드가 이 적에게 강해서 더 주는 피해. 리더 스킬에는 붙지 않는다.
+function bonusFor(crew) {
+  let source = null;
+  if (selected?.kind === 'attacker') source = state.players[ME].board.find((c) => c.uid === selected.uid);
+  else if (selected?.kind === 'hand') source = state.players[ME].hand[selected.index];
+  return source ? strongBonus(source, crew) : 0;
 }
 
 // 이 손패를 내면 갑판의 짝과 시너지가 완성되는가
@@ -156,7 +155,7 @@ export function render(entered = new Set()) {
   const drawBoard = (boardEl, player, decorate) => {
     boardEl.innerHTML = '';
     for (const c of player.board) {
-      const el = cardEl(c, player.factionId, { tip: targets.foeCrew.includes(c.uid) ? tipFor(c) : null });
+      const el = cardEl(c, player.factionId, { bonus: targets.foeCrew.includes(c.uid) ? bonusFor(c) : 0 });
       if (entered.has(c.uid)) el.classList.add('enter');
       decorate(el, c);
       boardEl.append(el);
@@ -401,18 +400,12 @@ function showChanges(el, b, c) {
   return 300 + notes.length * 160;
 }
 
-// 방금 생긴 표식·반응·시너지를 일어난 순서대로 보여 준다. 숫자는 아직 옛 화면 그대로다.
+// 방금 나온 강한 공격과 시너지를 일어난 순서대로 보여 준다. 숫자는 아직 옛 화면 그대로다.
 async function playEvents(events, game) {
   for (const e of events) {
     if (game !== session) return;
-    if (e.type === 'mark') {
-      const el = crewEl(e.uid);
-      el?.querySelector('.mark')?.remove();
-      el?.querySelector('.art')?.insertAdjacentHTML('beforeend', markHtml(e.attr));
-    } else if (e.type === 'reaction') {
-      const el = crewEl(e.uid);
-      el?.querySelector('.mark')?.remove();
-      await playReactionFx(e.id, { fromEl: el, toEls: e.hits.map(crewEl).filter(Boolean), fx: fxOn });
+    if (e.type === 'strong') {
+      await playStrongFx(crewEl(e.uid), e.attr, ATTRS[e.attr].icon, RULES.strongDamage ?? 2, { fx: fxOn });
     } else if (e.type === 'synergy') {
       const y = SYNERGIES.find((y) => y.id === e.id);
       e.uids.forEach(showNewcomer);
@@ -504,11 +497,11 @@ function preselect(uid) {
   document.querySelectorAll('.card.selected').forEach((el) => el.classList.remove('selected'));
   selected = { kind: 'attacker', uid };
   crewEl(uid)?.classList.add('selected');
-  document.querySelectorAll('.re-tip').forEach((el) => el.remove());
+  document.querySelectorAll('#foe-board .strong-tip').forEach((el) => el.remove());
   const legal = legalAttackTargets(state, ME, state.players[ME].board.find((c) => c.uid === uid));
   for (const c of state.players[FOE].board) {
-    const tip = legal.includes(c.uid) && tipFor(c);
-    if (tip) crewEl(c.uid)?.insertAdjacentHTML('beforeend', tipHtml(tip));
+    const bonus = legal.includes(c.uid) && bonusFor(c);
+    if (bonus) crewEl(c.uid)?.insertAdjacentHTML('beforeend', bonusHtml(bonus));
   }
 }
 
@@ -627,10 +620,9 @@ function inspect(card, pi, factionId = state.players[pi].factionId) {
   inspectCard(card, factionId);
 }
 
-// 메인의 추천 덱. 메인을 안 주면 추천 덱이 있는 메인 중 무작위.
-function recommendedDeck(faction, main = randomOf(mainsOf(faction).filter((id) => RECOMMENDED[id]))) {
-  return { faction, main, cards: { ...RECOMMENDED[main].cards } };
-}
+// 메인을 안 주면 무작위 메인의 추천 덱.
+const recommendedDeck = (faction, main = randomOf(mainsOf(faction))) => autoDeck(main);
+
 // 내 덱: 덱에 넣은 카드마다 원래 모습과, 덱에 몇 장 남았는지 보여 준다. 누르면 키워드 설명까지 크게 본다.
 function openDeck() {
   const p = state.players[ME];
@@ -735,12 +727,14 @@ function renderSettings() {
     ['first', '⚔️ 선공', '먼저 시작하지만 시작 카드가 1장 적어요.'],
     ['second', '🪙 후공', '후공은 카드 1장을 더 받고 행운의 동전을 받아요.'],
   ], order, (id) => { order = id; remember('s2:order', id); });
-  $('play-desc').textContent = play === 'deck' ? '뽑은 메인 카드로 짠 덱을 써요.' : '3장 중 1장씩 11번 골라 덱을 만들어요.';
   $('diff-desc').textContent = DIFFICULTIES[difficulty].desc;
-  for (const id of ['diff-wrap', 'diff-desc', 'rival-wrap', 'order-wrap']) $(id).hidden = isDuo();
+  // 기본값이 아닌 것만 버튼에 적는다
+  const d = DIFFICULTIES[difficulty];
+  $('opts-btn').innerHTML = ['⚙️', `${d.emoji} ${d.name}`, rivalMode === 'choose' && '상대 고르기', order !== 'random' && (order === 'first' ? '선공' : '후공')].filter(Boolean).join(' · ').replace(' · ', ' ');
+  $('opts-btn').hidden = isDuo();
   const title = $('pick-title');
   if (!firstDeck) {
-    title.innerHTML = `<span>${isDuo() ? '<b>1P</b>가 먼저 해적단을 고르세요' : '내 해적단을 고르세요'}</span>`;
+    title.innerHTML = `<span>${isDuo() ? '<b>1P</b>가 먼저 해적단을 고르세요' : '해적단을 고르세요'}${play === 'draft' ? ' · 3장 중 1장씩 11번 골라 덱을 만들어요' : ''}</span>`;
     return;
   }
   const f = FACTIONS[firstDeck.faction];
@@ -763,14 +757,14 @@ function pickFaction(id) {
 // 해적단을 고른 사람이 덱을 정한다. 정해지면 onDone(deck).
 function chooseDeck(faction, onDone) {
   if (play === 'draft') { chooseDraft(faction, onDone); return; }
-  const decks = () => openDecks(faction, {
-    onPlay: onDone, onBack: showStart, allowRecommended: isDuo(),
+  const decks = (main) => openDecks(faction, {
+    onPlay: onDone, onBack: showStart, anyMain: isDuo(), main,
     who: isDuo() ? (firstDeck ? '2P' : '1P') : '',
     playLabel: twoPicks() && !firstDeck ? '✔ 이 덱으로' : '⚔️ 대전',
   });
   // 처음 고른 해적단이면 무료 뽑기부터 한다.
   const save = loadSave();
-  if (!isDuo() && canDrawFree(faction) && !mainsOf(faction).some((id) => ownsMain(save, id))) openGacha(faction, { onClose: decks });
+  if (!isDuo() && canDrawFree(faction) && !mainsOf(faction).some((id) => ownsMain(save, id))) openGacha(faction, { onClose: decks, once: true });
   else decks();
 }
 
@@ -823,7 +817,6 @@ function showStart() {
     <span class="emblem">🎲</span>
     <span><div class="fname">무작위</div><div class="fdesc">해적단 하나를 골라 줘요.</div></span>`;
   dice.onclick = () => pickFaction('random');
-  list.append(dice);
   const gacha = document.createElement('button');
   gacha.id = 'gacha-btn';
   gacha.className = 'faction f-gacha';
@@ -832,7 +825,6 @@ function showStart() {
     const ids = Object.keys(FACTIONS);
     openGacha(ids.find(canDrawFree) ?? ids[0], { onClose: showStart });
   };
-  list.append(gacha);
   for (const [id, f] of Object.entries(FACTIONS)) {
     const b = document.createElement('button');
     b.className = `faction f-${id}`;
@@ -843,6 +835,7 @@ function showStart() {
     b.onclick = () => pickFaction(id);
     list.append(b);
   }
+  list.append(dice, gacha);
   $('start').hidden = false;
   $('handoff').hidden = true;
   $('gameover').hidden = true;
@@ -861,7 +854,7 @@ function quitToHome() {
   $('quit').hidden = true;
   $('inspect').hidden = true;
   $('log-ov').hidden = true;
-  $('react-ov').hidden = true;
+  $('ring-ov').hidden = true;
   $('deck-ov').hidden = true;
   showStart();
 }
@@ -956,79 +949,73 @@ function showGameOver() {
 let tut = null; // { i, timer, cast }
 const myBoard = () => state.players[ME].board;
 
-// 가르칠 카드를 지금 있는 카드에서 고른다: 1턴에 낼 풀 선원, 2턴에 낼 불 선원, 3턴에 내면 시너지가 되는 짝.
+// 가르칠 카드를 지금 있는 카드에서 고른다: 갑판에 먼저 나와 있을 메인, 손패의 짝, 메인이 강한 속성의 연습 상대.
 function tutCast() {
-  const crew = (f) => poolFor(f).filter((id) => CARDS[id].type === 'crew').sort((a, b) => CARDS[a].cost - CARDS[b].cost);
   const plain = (id) => !CARDS[id].keywords?.length;
-  const mine = crew('flame');
-  const mates = (id) => SYNERGIES.filter((y) => y.a === id || y.b === id).map((y) => ({ y, mate: y.a === id ? y.b : y.a }))
-    .filter(({ mate }) => mine.includes(mate) && CARDS[mate].cost <= 3);
-  const grass = mine.find((id) => CARDS[id].attr === 'grass' && CARDS[id].cost === 1 && plain(id) && mates(id).length);
-  const fire = mine.find((id) => CARDS[id].attr === 'fire' && CARDS[id].cost <= 2 && CARDS[id].tier === 'common' && plain(id));
-  const { y, mate } = mates(grass)[0];
-  // 연습 상대: 두 번 맞아도 버티는 평범한 선원
-  const target = crew('deep').filter((id) => CARDS[id].hp >= 5 && plain(id)).sort((a, b) => CARDS[a].atk - CARDS[b].atk)[0];
-  return { grass, fire, mate, synergy: y, target };
+  const options = mainsOf('flame').flatMap((main) => SYNERGIES.filter((y) => y.a === main || y.b === main).map((synergy) => ({ main, synergy, mate: synergy.a === main ? synergy.b : synergy.a })))
+    .filter(({ mate }) => CARDS[mate].type === 'crew')
+    .sort((a, b) => plain(b.main) - plain(a.main) || CARDS[a.mate].cost - CARDS[b.mate].cost);
+  for (const o of options) {
+    for (const foe of Object.keys(FACTIONS).filter((f) => f !== 'flame')) {
+      const target = poolFor(foe).filter((id) => CARDS[id].type === 'crew' && CARDS[id].tier === 'unique' && plain(id) && CARDS[id].attr === ATTRS[CARDS[o.main].attr].beats).sort((a, b) => CARDS[b].hp - CARDS[a].hp)[0];
+      if (target) return { ...o, foe, target };
+    }
+  }
+  return null;
 }
 
 const tutName = (key) => `「${CARDS[tut.cast[key]].name}」`;
+const tutIcon = (key) => ATTRS[CARDS[tut.cast[key]].attr].icon;
 const tutHand = (key) => document.querySelector(`#hand .card:nth-child(${state.players[ME].hand.findIndex((c) => c.defId === tut.cast[key]) + 1})`);
 const tutCrew = (key) => crewEl(myBoard().find((c) => c.defId === tut.cast[key])?.uid);
-const tutTarget = () => state.players[FOE].board.find((c) => c.uid === tut.target);
-const tutPlay = (key) => ({
-  do: true, el: () => tutHand(key), done: () => !busy && myBoard().some((c) => c.defId === tut.cast[key]),
-  allow: (a) => a.type === 'play' && state.players[ME].hand[a.handIndex].defId === tut.cast[key],
-});
-const tutAttack = (key) => ({
-  do: true, side: true, el: () => (selected?.kind === 'attacker' ? crewEl(tut.target) : tutCrew(key)),
-  allow: (a) => a.type === 'attack' && a.target === tut.target && myBoard().find((c) => c.uid === a.attacker)?.defId === tut.cast[key],
-});
-const tutEnd = { do: true, el: '#end-btn', done: () => state.current !== ME, allow: (a) => a.type === 'end' };
-const tutWait = { wait: true, title: '상대 차례', text: '상대가 두는 동안 잠깐 기다려 주세요.', done: () => isMyTurn() };
 
 // do: 직접 해야 넘어간다. allow: 그 단계에서 할 수 있는 행동. 그 밖의 행동은 막는다.
 const TUT_STEPS = [
-  { id: 'hello', title: '어서 와요, 선장님!', text: '원피카 2는 해적단끼리 싸우는 카드게임이에요. 직접 두면서 속성과 반응, 시너지를 배워 봐요.' },
+  { id: 'hello', title: '어서 와요, 선장님!', text: '원피카 2는 해적단끼리 싸우는 카드게임이에요. 한 턴만 같이 둬 봐요.' },
   { id: 'win', el: '#foe-hud', title: '이기는 방법', text: '상대 배예요. 선체 🚢 를 0으로 만들거나, 상대 배를 쳐서 보물 💰 12개를 먼저 모으면 이겨요.' },
-  { id: 'wind', el: '#my-hud .sails', title: '바람 ⛵', text: '카드를 내려면 바람을 써요. 내 차례마다 최대치가 1씩 늘고(최대 10) 다시 가득 차요. 첫 턴에는 1이에요.' },
-  { id: 'read', el: () => tutHand('grass'), title: '카드 읽는 법', text: '왼쪽 위는 비용(바람), 왼쪽 아래는 공격력, 오른쪽 아래는 체력이에요.' },
-  { id: 'play', ...tutPlay('grass'), title: '선원 내기', text: () => `비용 1인 ${tutName('grass')} 카드를 눌러 갑판에 내 보세요. 화면이 작으면 한 번 더 눌러야 나가요.` },
-  { id: 'attr', side: true, el: () => tutCrew('grass'), title: '카드의 속성', text: () => `카드 아래 가운데 동그라미가 속성이에요. ${tutName('grass')} 카드는 ${ATTRS.grass.icon} 풀이에요. 속성은 ${Object.values(ATTRS).map((a) => `${a.icon}${a.name}`).join(' ')}, 모두 여섯 가지예요.` },
-  { id: 'end1', ...tutEnd, title: '턴 종료', text: '방금 낸 선원은 다음 턴부터 공격할 수 있어요. ⚓ 턴 종료를 눌러 차례를 넘기세요.' },
-  { id: 'wait1', ...tutWait },
-  { id: 'play2', ...tutPlay('fire'), title: '불 선원 내기', text: () => `바람이 2가 됐어요. ${ATTRS.fire.icon} 불 속성 ${tutName('fire')} 카드를 내 보세요.` },
-  { id: 'mark', ...tutAttack('grass'), done: () => !busy && tutTarget()?.mark === 'grass', title: '표식 묻히기', text: () => `반짝이는 ${tutName('grass')} 선원을 누르고, 적 선원을 눌러 공격하세요.` },
-  { id: 'marked', side: true, el: () => crewEl(tut.target), title: '풀 표식이 묻었어요', text: () => `선원은 자기 속성을 묻힌 채 나와요. 이 적은 ${ATTRS[CARDS[tut.cast.target].attr].icon} 표식이었는데, 공격이 닿아 「${ATTRS.grass.icon} 묻음」으로 바뀌었어요. 표식은 다음 턴에도 남아 있어요.` },
-  { id: 'end2', ...tutEnd, title: '턴 종료', text: '다음 턴에 불 선원으로 이 표식을 터뜨릴 거예요. 턴을 종료하세요.' },
-  { id: 'wait2', ...tutWait },
-  { id: 'blaze', ...tutAttack('fire'), done: () => !busy && !!tutTarget()?.burning, title: () => `${REACTIONS.blaze.name} 터뜨리기`, text: () => `이번에는 ${tutName('fire')} 선원으로 같은 적을 치세요. 선원을 고르면 터질 반응이 적 위에 미리 보여요.` },
-  { id: 'order', side: true, el: () => crewEl(tut.target), title: () => `${REACTIONS.blaze.icon} ${REACTIONS.blaze.name}!`, text: () => `풀 표식에 불이 닿아 반응이 터졌어요. ${REACTIONS.blaze.text} 순서가 중요해요. 불 표식에 풀이 닿으면 반응 없이 풀 표식으로 바뀌기만 해요.` },
-  { id: 'synergy', ...tutPlay('mate'), title: '시너지 🔗', text: () => `${tutName('mate')} 카드에 🔗가 붙었죠? 갑판의 ${tutName('grass')} 선원과 짝이라는 뜻이에요. 내면 「${tut.cast.synergy.name}」 시너지가 터져요.` },
-  { id: 'table', do: true, el: '#react-btn', done: () => tut.table && $('react-ov').hidden, title: '반응표', text: '반응은 모두 9가지예요. ⚗️ 반응표를 눌러 언제든 볼 수 있어요. 한번 열었다가 닫아 보세요.' },
-  { id: 'skill', el: '#skill-btn', title: '리더 스킬 ✨', text: () => `해적단마다 스킬이 하나 있어요. 한 턴에 한 번, 바람을 써서 써요. 지금은 「${skillOf(ME).name}」: ${skillOf(ME).text}` },
+  {
+    id: 'strong', do: true, side: true, title: '강한 속성은 +2', el: () => (selected?.kind === 'attacker' ? crewEl(tut.target) : tutCrew('main')),
+    text: () => `${tutName('main')} 선원은 ${tutIcon('main')}, 적은 ${tutIcon('target')} 속성이에요. 내 선원을 누르면 적 위에 +2가 떠요. 강한 상대라 피해가 2 늘어난다는 뜻이에요. 적을 눌러 공격하세요.`,
+    done: () => !busy && !myBoard().find((c) => c.defId === tut.cast.main)?.canAttack,
+    allow: (a) => a.type === 'attack' && a.target === tut.target,
+  },
+  { id: 'ring', el: '#ring-btn', title: '속성 고리', text: '무엇이 무엇에 강한지는 외우지 않아도 돼요. +2가 뜨는 적을 치면 되고, 🔄 속성 버튼에서 언제든 볼 수 있어요.' },
+  { id: 'card', el: () => tutHand('mate'), title: '카드 읽는 법', text: '왼쪽 위는 비용이에요. 바람 ⛵ 을 그만큼 써서 내요. 바람은 턴마다 1씩 늘어요. 왼쪽 아래는 공격력, 오른쪽 아래는 체력이에요.' },
+  {
+    id: 'synergy', do: true, el: () => tutHand('mate'), title: '시너지 🔗',
+    text: () => `🔗는 갑판의 ${tutName('main')} 선원과 짝이라는 뜻이에요. ${tutName('mate')} 카드를 내면 「${tut.cast.synergy.name}」 시너지가 터져요. 화면이 작으면 한 번 더 눌러야 나가요.`,
+    done: () => !busy && myBoard().some((c) => c.defId === tut.cast.mate),
+    allow: (a) => a.type === 'play' && state.players[ME].hand[a.handIndex].defId === tut.cast.mate,
+  },
+  { id: 'skill', el: '#skill-btn', title: '리더 스킬 ✨', text: () => `한 턴에 한 번, 바람을 써서 쓰는 해적단 스킬이에요. 지금은 「${skillOf(ME).name}」: ${skillOf(ME).text}` },
+  { id: 'end', do: true, el: '#end-btn', title: '턴 종료', text: '방금 낸 선원은 다음 턴부터 공격할 수 있어요. ⚓ 턴 종료를 눌러 차례를 넘기세요.', done: () => state.current !== ME, allow: (a) => a.type === 'end' },
+  { id: 'wait', wait: true, title: '상대 차례', text: '상대가 두는 동안 잠깐 기다려 주세요.', done: () => isMyTurn() },
   { id: 'last', title: '준비 끝!', text: '쉬운 AI와 이 판을 끝까지 둬도 되고, 여기서 마쳐도 돼요.', last: true },
 ];
 
 function startTutorial() {
   try { localStorage.setItem('s2:tutorialSeen', '1'); } catch {}
-  startGame({ myDeck: recommendedDeck('flame', mainsOf('flame')[0]), foeDeck: recommendedDeck('deep', mainsOf('deep')[0]), tutorial: true });
-  state.tutorial = true;
   const cast = tutCast();
-  // 손패를 정해 둔다. 원래 손패는 덱 바닥으로 보내고, 덱에 있는 카드는 꺼내고 없으면 새로 만든다.
+  startGame({ myDeck: autoDeck(cast.main), foeDeck: recommendedDeck(cast.foe, mainsOf(cast.foe)[0]), tutorial: true });
+  state.tutorial = true;
+  // 메인은 갑판에 먼저 나와 있고, 손패는 그 짝 한 장이다. 나머지 손패는 덱 바닥으로 보낸다.
   const me = state.players[ME];
   me.deck.unshift(...me.hand);
-  me.hand = [];
+  me.deck = me.deck.filter((c) => c.defId !== cast.main);
   let uid = Math.max(...state.players.flatMap((p) => [...p.deck, ...p.hand]).map((c) => c.uid)) + 1;
-  for (const id of [cast.grass, cast.fire, cast.mate]) {
-    const di = me.deck.findIndex((c) => c.defId === id);
-    me.hand.push(di >= 0 ? me.deck.splice(di, 1)[0] : { uid: uid++, defId: id });
-  }
-  // 연습 상대는 미리 갑판에 서 있다. 반격에 내 선원이 쓰러지지 않게 공격력은 1로 둔다.
+  const di = me.deck.findIndex((c) => c.defId === cast.mate);
+  me.hand = [di >= 0 ? me.deck.splice(di, 1)[0] : { uid: uid++, defId: cast.mate }];
+  me.wind = me.maxWind = Math.max(me.maxWind, CARDS[cast.mate].cost);
+  const main = makeCrew(cast.main, uid++);
+  main.canAttack = true;
+  me.board = [main];
+  // 연습 상대는 한 번 맞아도 버티고, 반격은 1만 한다.
   const target = makeCrew(cast.target, uid++);
   target.atk = 1;
+  target.hp = target.maxHp = Math.max(target.hp, main.atk + 4);
   state.players[FOE].board = [target];
   render();
-  tut = { i: 0, timer: setInterval(tutTick, 250), cast, target: target.uid, table: false };
+  tut = { i: 0, timer: setInterval(tutTick, 250), cast, target: target.uid };
   const mine = tut;
   $('coach').hidden = true;
   setTimeout(() => { if (tut === mine) { $('coach').hidden = false; showTutStep(); } }, 1400); // 시작 배너가 지나간 뒤
@@ -1092,7 +1079,7 @@ function tutPlace() {
   const st = TUT_STEPS[tut.i];
   const spot = document.querySelector('.coach-spot');
   const bubble = document.querySelector('.coach-bubble');
-  const overlayOpen = ['inspect', 'log-ov', 'react-ov', 'deck-ov', 'rules', 'quit', 'gameover'].some((id) => !$(id).hidden);
+  const overlayOpen = ['inspect', 'log-ov', 'ring-ov', 'deck-ov', 'rules', 'quit', 'gameover'].some((id) => !$(id).hidden);
   const el = typeof st.el === 'function' ? st.el() : st.el && document.querySelector(st.el);
   const r = el?.getBoundingClientRect();
   const visible = r && r.width > 0 && r.height > 0;
@@ -1140,13 +1127,13 @@ $('quit-no').onclick = () => { $('quit').hidden = true; };
 $('quit').onclick = (e) => { if (e.target.id === 'quit') $('quit').hidden = true; };
 $('rules-btn').onclick = () => { $('rules').hidden = false; };
 $('rules-btn2').onclick = () => { $('rules').hidden = false; };
-$('attr-rules').innerHTML = Object.values(ATTRS).map((a) => `<span>${a.icon} ${a.name}</span>`).join('');
-for (const id of ['react-table', 'react-rules']) $(id).innerHTML = Object.values(REACTIONS).map((r) => `<div class="react-row">
-  <span class="react-dir"><span class="mark a-${r.mark}">${ATTRS[r.mark].icon} 묻음</span> ← <span class="attr-dot a-${r.attr}" title="${ATTRS[r.attr].name} 속성">${ATTRS[r.attr].icon}</span></span>
-  <b>${r.icon} ${r.name}</b><span>${r.text}</span></div>`).join('');
-$('react-btn').onclick = () => { $('react-ov').hidden = false; if (tut) tut.table = true; };
-$('react-close').onclick = () => { $('react-ov').hidden = true; };
-$('react-ov').onclick = (e) => { if (e.target.id === 'react-ov') $('react-ov').hidden = true; };
+document.querySelectorAll('.ring').forEach((el, i) => { el.innerHTML = ringHtml(i); });
+$('ring-btn').onclick = () => { $('ring-ov').hidden = false; };
+$('ring-close').onclick = () => { $('ring-ov').hidden = true; };
+$('ring-ov').onclick = (e) => { if (e.target.id === 'ring-ov') $('ring-ov').hidden = true; };
+$('opts-btn').onclick = () => { $('opts').hidden = false; };
+$('opts-close').onclick = () => { $('opts').hidden = true; };
+$('opts').onclick = (e) => { if (e.target.id === 'opts') $('opts').hidden = true; };
 $('log-btn').onclick = () => { $('log-ov').hidden = false; $('log').scrollTop = $('log').scrollHeight; };
 $('deck-btn').onclick = openDeck;
 $('fx-btn').onclick = () => {

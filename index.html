@@ -35,7 +35,7 @@
         <button id="skill-btn" class="skill-btn"></button>
         <button id="end-btn">⚓ 턴 종료</button>
         <div class="mini-btns">
-          <button id="react-btn" class="ghost"><i>⚗️</i>반응표</button>
+          <button id="ring-btn" class="ghost"><i>🔄</i>속성</button>
           <button id="deck-btn" class="ghost"><i>🃏</i>내 덱</button>
           <button id="log-btn" class="ghost"><i>📜</i>일지</button>
           <button id="fx-btn" class="ghost" aria-pressed="true" title="공격 연출 켜기/끄기"><i>✨</i><span>연출 켬</span></button>
@@ -50,11 +50,17 @@
     <section id="hand" aria-label="손패"></section>
   </main>
 
-  <div id="react-ov" class="overlay" hidden>
-    <div class="panel wide-panel react-panel">
-      <div class="bar-head"><h2 class="bar-title">⚗️ 반응표</h2><button id="react-close" class="ghost">닫기</button></div>
-      <p class="sub">적에게 <b>묻은 표식</b>에 <b>다른 속성이 닿으면</b> 터져요. 순서가 반대면 터지지 않아요.</p>
-      <div id="react-table"></div>
+  <div id="ring-ov" class="overlay" hidden>
+    <div class="panel wide-panel ring-panel">
+      <div class="bar-head"><h2 class="bar-title">🔄 속성 고리</h2><button id="ring-close" class="ghost">닫기</button></div>
+      <div class="ring-body">
+        <div class="ring"></div>
+        <div class="ring-text">
+          <p><b>화살표가 가리키는 속성에 강해요.</b></p>
+          <p>강한 상대를 골라 때리면 피해 <b>+2</b>. 때릴 상대를 고를 때 적 위에 <span class="strong-tip">+2</span>가 떠요.</p>
+          <p class="sub">반격, 배 공격, 여럿이나 무작위 적에게 주는 피해, 리더 스킬, 시너지에는 붙지 않아요.</p>
+        </div>
+      </div>
     </div>
   </div>
 
@@ -80,7 +86,7 @@
       <div class="start-head">
         <div class="start-title">
           <h2 class="title">원피카 2</h2>
-          <span class="app-version">v3.0.0</span>
+          <span class="app-version">v3.1.0</span>
         </div>
         <nav class="start-nav">
           <button id="tut-btn" class="ghost">🎓 튜토리얼</button>
@@ -89,30 +95,32 @@
           <button id="notice-btn" class="ghost" type="button" aria-label="공지사항">📢 공지<span class="dot" hidden></span></button>
         </nav>
       </div>
-      <div class="start-body">
-        <div class="start-set">
-          <div id="play-list" class="diff-list" role="radiogroup" aria-label="덱 정하는 방식"></div>
-          <p id="play-desc" class="diff-desc"></p>
-          <div id="mode-list" class="diff-list" role="radiogroup" aria-label="상대"></div>
-          <div id="diff-wrap" class="diff-wrap">
-            <span class="diff-label">난이도</span>
-            <div id="diff-list" class="diff-list" role="radiogroup" aria-label="난이도"></div>
-          </div>
-          <p id="diff-desc" class="diff-desc"></p>
-          <div id="rival-wrap" class="diff-wrap">
-            <span class="diff-label">상대</span>
-            <div id="rival-list" class="diff-list" role="radiogroup" aria-label="상대 해적단 정하기"></div>
-          </div>
-          <div id="order-wrap" class="diff-wrap">
-            <span class="diff-label">순서</span>
-            <div id="order-list" class="diff-list" role="radiogroup" aria-label="선공 후공 정하기"></div>
-          </div>
-        </div>
-        <div class="start-pick">
-          <p id="pick-title" class="pick-title"></p>
-          <div id="draft-resume" class="draft-resume" hidden></div>
-          <div id="faction-list"></div>
-        </div>
+      <div class="start-set">
+        <div id="play-list" class="diff-list" role="radiogroup" aria-label="덱 정하는 방식"></div>
+        <div id="mode-list" class="diff-list" role="radiogroup" aria-label="상대"></div>
+        <button id="opts-btn" class="ghost"></button>
+      </div>
+      <p id="pick-title" class="pick-title"></p>
+      <div id="draft-resume" class="draft-resume" hidden></div>
+      <div id="faction-list"></div>
+    </div>
+  </div>
+
+  <div id="opts" class="overlay" hidden>
+    <div class="panel opts-panel">
+      <div class="bar-head"><h2 class="bar-title">⚙️ 대전 설정</h2><button id="opts-close">확인</button></div>
+      <div id="diff-wrap" class="diff-wrap">
+        <span class="diff-label">난이도</span>
+        <div id="diff-list" class="diff-list" role="radiogroup" aria-label="난이도"></div>
+      </div>
+      <p id="diff-desc" class="diff-desc"></p>
+      <div id="rival-wrap" class="diff-wrap">
+        <span class="diff-label">상대</span>
+        <div id="rival-list" class="diff-list" role="radiogroup" aria-label="상대 해적단 정하기"></div>
+      </div>
+      <div id="order-wrap" class="diff-wrap">
+        <span class="diff-label">순서</span>
+        <div id="order-list" class="diff-list" role="radiogroup" aria-label="선공 후공 정하기"></div>
       </div>
     </div>
   </div>
@@ -125,58 +133,26 @@
         <button id="decks-gacha" class="ghost"></button>
       </div>
       <div id="decks-list" class="decks-list"></div>
-      <h3 id="decks-rec-title" class="bar-title" hidden>추천 덱 <small>아직 없는 메인도 쓸 수 있어요</small></h3>
-      <div id="decks-rec" class="decks-list"></div>
+      <div class="decks-foot">
+        <p id="decks-info"></p>
+        <button id="decks-edit" class="ghost">🔁 카드 바꾸기</button>
+        <button id="decks-play"></button>
+      </div>
     </div>
   </div>
 
   <div id="build" class="overlay full" hidden>
     <div class="panel wide-panel build-panel">
       <div class="bar-head">
-        <button id="build-back" class="ghost" aria-label="뒤로">←</button>
-        <input id="build-name" type="text" maxlength="14" autocomplete="off" aria-label="덱 이름">
-        <b id="build-count" class="build-count"></b>
-        <button id="build-fill" class="ghost">🪄 추천 채우기</button>
-        <button id="build-save">💾 저장</button>
+        <button id="build-back" class="ghost">← 뒤로</button>
+        <h2 id="build-title" class="bar-title"></h2>
+        <button id="build-del" class="ghost">🗑️ 이 덱 지우기</button>
+        <button id="build-reset" class="ghost">↩️ 처음 덱으로</button>
+        <button id="build-play"></button>
       </div>
-      <div class="build-body">
-        <div class="build-left">
-          <div class="build-filter">
-            <div id="build-attrs" class="build-attrs" role="group" aria-label="속성 거르기"></div>
-            <select id="build-cost" aria-label="비용 거르기">
-              <option value="all">비용 전체</option>
-              <option value="1">비용 1</option><option value="2">비용 2</option><option value="3">비용 3</option>
-              <option value="4">비용 4</option><option value="5">비용 5</option><option value="6">비용 6</option>
-              <option value="7">비용 7+</option>
-            </select>
-          </div>
-          <div id="build-pool" class="build-pool"></div>
-        </div>
-        <div class="build-right">
-          <button id="build-main" class="row-card main-row"></button>
-          <div id="build-curve" class="curve" role="img" aria-label="비용 그래프"></div>
-          <div class="build-tabs" role="tablist">
-            <button id="build-tab-list" role="tab"></button>
-            <button id="build-tab-info" role="tab"></button>
-          </div>
-          <div id="build-list" class="build-scroll"></div>
-          <div id="build-info" class="build-scroll" hidden>
-            <div id="build-reactions" class="re-list"></div>
-            <div id="build-synergies" class="syn-list"></div>
-          </div>
-        </div>
-      </div>
-      <div id="build-leave" class="overlay" hidden>
-        <div class="panel">
-          <h2 class="title">저장할까요?</h2>
-          <p class="sub">고친 내용이 아직 저장되지 않았어요.</p>
-          <div class="quit-btns">
-            <button id="leave-save">저장하고 나가기</button>
-            <button id="leave-drop" class="ghost">그냥 나가기</button>
-            <button id="leave-stay" class="ghost">계속 고치기</button>
-          </div>
-        </div>
-      </div>
+      <p id="build-ask" class="sub"></p>
+      <div id="build-slots" class="build-cards"></div>
+      <div id="build-pool" class="build-cards" hidden></div>
     </div>
   </div>
 
@@ -296,19 +272,22 @@
       </ul>
       <h3>덱</h3>
       <ul>
-        <li>덱은 <b>메인 카드 1장</b>과 같은 해적단·공용 카드 29장, 모두 30장입니다. 메인은 <b>뽑기</b>로 모으고, AI와의 대결에서 이기면 뽑기권을 1장 받습니다.</li>
+        <li>해적단을 고르고 <b>메인 카드</b>를 고르면 30장 덱이 완성돼 있습니다. 바꾸고 싶은 카드가 있으면 [카드 바꾸기]에서 그 칸을 누르세요. 같은 장수로 통째로 바뀌고 저절로 저장됩니다.</li>
+        <li>메인은 <b>뽑기</b>로 모읍니다. AI와의 대결에서 이기면 뽑기권을 1장 받습니다.</li>
         <li><b>드래프트</b>는 3장 중 1장씩 11번 골라 만든 덱으로 한 판을 둡니다. 일반 카드는 고를 때마다 3장씩(마지막은 2장) 들어갑니다. 없는 메인도 나옵니다.</li>
       </ul>
-      <h3>속성, 표식, 반응</h3>
-      <div id="attr-rules" class="attr-rules"></div>
-      <ul>
-        <li>모든 카드에는 <b>속성</b>이 하나 있습니다. 선원은 자기 속성의 <b>표식</b>이 묻은 채 갑판에 나옵니다. 공격이나 카드 효과가 상대 선원에게 닿으면 표식이 그 속성으로 바뀝니다. 불이 붙으면 불 표식, 얼면 얼음 표식이 묻습니다. 번개는 표식을 남기지 않습니다.</li>
-        <li>표식이 묻은 선원에게 짝이 맞는 다른 속성이 닿으면 <b>반응</b>이 터지고 표식은 사라집니다. 내 카드를 고르면 터질 반응이 적 선원 위에 미리 보입니다.</li>
-      </ul>
-      <div id="react-rules" class="react-rules"></div>
+      <h3>속성</h3>
+      <div class="ring-body">
+        <div class="ring"></div>
+        <ul>
+          <li>카드마다 <b>속성</b>이 하나 있습니다. 화살표가 가리키는 속성에 강합니다.</li>
+          <li><b>강한 상대를 내가 골라 때리면 피해 +2.</b> 선원의 공격과, 적 하나를 고르는 카드의 피해에 붙습니다.</li>
+          <li>반격, 배 공격, 여럿이나 무작위 적에게 주는 피해, 불에 타는 피해, 리더 스킬, 시너지에는 붙지 않습니다. 약한 속성이라고 피해가 줄지는 않습니다.</li>
+        </ul>
+      </div>
       <h3>시너지 🔗</h3>
       <ul>
-        <li>짝인 두 선원이 내 갑판에 함께 있으면 <b>시너지</b>가 터집니다. 시너지마다 한 판에 한 번뿐입니다. 짝이 갑판에 있는 손패에는 🔗가 붙습니다.</li>
+        <li>메인 카드마다 짝인 선원이 있습니다. 둘이 내 갑판에 함께 있으면 <b>시너지</b>가 한 판에 한 번 터집니다. 짝이 갑판에 있는 손패에는 🔗가 붙습니다.</li>
       </ul>
       <h3>키워드</h3>
       <ul id="kw-rules" class="kw-rules"></ul>

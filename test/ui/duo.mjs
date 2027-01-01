@@ -35,13 +35,14 @@ run('친구와 대결', async ({ open, check, eq }) => {
   const saveBefore = await p.evaluate(() => localStorage.getItem('s2:save'));
   await p.click('.faction.f-flame');
   check('1P 덱 고르기', (await p.innerText('#decks-title')).includes('1P'));
-  check('안 가진 메인의 추천 덱도 고를 수 있다', await p.locator('#decks-rec .tile-play:enabled').count() >= 5);
+  eq('안 가진 메인도 모두 고를 수 있다', await p.locator('.main-pick:not(.locked)').count(), 5);
+  check('안 가진 메인은 카드를 못 바꾼다', !(await p.isVisible('#decks-edit')));
   await p.shot('06-duo-decks');
-  await p.locator('#decks-rec .tile-play').nth(1).click();
+  await p.tap('.main-pick:nth-child(2) .card'); await p.click('#decks-play');
   check('2P 차례로 넘어간다', (await p.innerText('#pick-title')).includes('2P'));
   await p.click('.faction.f-frost');
   check('2P 덱 고르기', (await p.innerText('#decks-title')).includes('2P'));
-  await p.locator('#decks-rec .tile-play').nth(0).click();
+  await p.click('#decks-play');
   check('대전 전에 1P에게 넘긴다', await p.isVisible('#handoff') && (await p.innerText('#handoff-title')).includes('1P'));
   await p.shot('06-handoff-start');
   check('가림 화면이 비치지 않는다', await p.evaluate(() => { const s = getComputedStyle(document.getElementById('handoff')); return /^rgb\(/.test(s.backgroundColor) && s.opacity === '1'; }));

@@ -1,7 +1,7 @@
 // 카드 그림과 자세히 보기. 대전·덱 짜기·드래프트·뽑기 화면이 함께 쓴다.
 import { CARDS, KEYWORDS } from './cards.js';
 import { SYNERGIES } from './synergies.js';
-import { ATTRS, REACTIONS } from './attrs.js';
+import { ATTRS } from './attrs.js';
 import { RULES, STUN, costOf } from './engine.js';
 import { cardCondition } from './conditions.js';
 
@@ -14,7 +14,7 @@ export function josa(word, withFinal, without) {
   return word + (code >= 0 && code < 11172 && code % 28 ? withFinal : without);
 }
 
-// 연출 켬/끔. 끄면 공격·반응·뽑기 연출이 모두 짧아진다.
+// 연출 켬/끔. 끄면 공격·시너지·뽑기 연출이 모두 짧아진다.
 export function fxEnabled() {
   try { return localStorage.getItem('s2:fx') !== 'off'; } catch { return true; }
 }
@@ -76,8 +76,8 @@ function armArt(face, tension = 0) {
 // ── 카드 ──
 
 // owner: 손패 카드의 주인. 주면 순풍으로 깎인 비용을 보여 준다.
-// tip: 지금 고른 공격자나 전술이 닿으면 터질 반응 id. link: 시너지 짝이 갑판에 있는 손패.
-export function cardEl(card, factionId, { inHand = false, showText = inHand, owner = null, foe = null, tip = null, link = false } = {}) {
+// bonus: 지금 고른 공격자나 카드가 강해서 더 주는 피해. link: 시너지 짝이 갑판에 있는 손패.
+export function cardEl(card, factionId, { inHand = false, showText = inHand, owner = null, foe = null, bonus = 0, link = false } = {}) {
   const d = CARDS[card.defId];
   const el = document.createElement('div');
   el.className = `card ${d.type} f-${factionId}`;
@@ -93,7 +93,7 @@ export function cardEl(card, factionId, { inHand = false, showText = inHand, own
   const condHtml = cond ? `<div class="cond c-${cond.tone}" title="${cond.long}">${cond.short}</div>` : '';
   el.innerHTML = `
     <div class="frame">
-      <div class="art">${d.arm ? armArt(d.art, tension) : `<span class="emoji">${d.art}</span>`}${condHtml}${markHtml(card.mark)}</div>
+      <div class="art">${d.arm ? armArt(d.art, tension) : `<span class="emoji">${d.art}</span>`}${condHtml}</div>
       <div class="name">${d.name}</div>
       ${chips ? `<div class="chips">${chips}</div>` : ''}
       ${showText && d.text ? `<div class="text">${d.text}</div>` : ''}
@@ -106,7 +106,7 @@ export function cardEl(card, factionId, { inHand = false, showText = inHand, own
     ${ATTRS[d.attr] ? `<div class="attr a-${d.attr}" title="${ATTRS[d.attr].name} 속성">${ATTRS[d.attr].icon}</div>` : ''}
     ${statusIcons(card)}
     ${stunKey(card) ? `<div class="stun-tag" title="${stunOf(card).name}: 공격할 수 없다">${stunOf(card).icon} ${stunOf(card).name}</div>` : ''}`;
-  if (tip) el.insertAdjacentHTML('beforeend', tipHtml(tip));
+  if (bonus) el.insertAdjacentHTML('beforeend', bonusHtml(bonus));
   if (link) el.insertAdjacentHTML('beforeend', '<span class="link" title="갑판에 시너지 짝이 있어요">🔗</span>');
   if (card.revived) el.classList.add('revived');
   if (stunKey(card)) el.classList.add('stunned', `stun-${stunKey(card)}`);
@@ -115,9 +115,18 @@ export function cardEl(card, factionId, { inHand = false, showText = inHand, own
   return el;
 }
 
-// 묻은 표식. 자체 속성(동그라미)과 헷갈리지 않게 네모 꼬리표에 '묻음'이라고 적는다.
-export const markHtml = (mark) => (mark ? `<div class="mark a-${mark}" title="${ATTRS[mark].name} 표식이 묻음">${ATTRS[mark].icon} 묻음</div>` : '');
-export const tipHtml = (id) => `<div class="re-tip" title="${REACTIONS[id].text}">${REACTIONS[id].icon} ${REACTIONS[id].name}</div>`;
+export const bonusHtml = (n) => `<div class="strong-tip" title="강한 상대: 피해 +${n}">+${n}</div>`;
+
+// 속성 고리 그림. 화살표가 가리키는 쪽에 강하다.
+export function ringHtml(n = 0) { // n: 한 화면에 여러 개 둘 때 화살촉 id가 겹치지 않게
+  const order = ['water'];
+  while (ATTRS[order.at(-1)].beats !== order[0]) order.push(ATTRS[order.at(-1)].beats);
+  const at = (i, r = 92) => { const a = (i / order.length) * Math.PI * 2 - Math.PI / 2; return [130 + r * Math.cos(a), 130 + r * Math.sin(a)].map((v) => v.toFixed(1)); };
+  const arrows = order.map((_, i) => `<path d="M${at(i + 0.31)} A92 92 0 0 1 ${at(i + 0.64)}" marker-end="url(#ring-tip${n})"/>`).join('');
+  const nodes = order.map((id, i) => { const [x, y] = at(i); return `<circle cx="${x}" cy="${y}" r="27" class="n-${id}"/><text x="${x}" y="${y}" dy="-1">${ATTRS[id].icon}</text><text x="${x}" y="${y}" dy="18" class="nm">${ATTRS[id].name}</text>`; }).join('');
+  const say = order.map((id) => `${ATTRS[id].name}은 ${ATTRS[ATTRS[id].beats].name}에 강함`).join(', ');
+  return `<svg viewBox="0 0 260 260" role="img" aria-label="${say}"><defs><marker id="ring-tip${n}" viewBox="0 0 10 10" refX="5" refY="5" markerWidth="3.4" markerHeight="3.4" orient="auto"><path d="M0 0 L10 5 L0 10z"/></marker></defs>${arrows}${nodes}<text x="130" y="122" class="mid">강하면</text><text x="130" y="152" class="mid big">+2</text></svg>`;
+}
 
 // 다음 턴(또는 이번 턴) 공격을 못 하게 된 원인. 얼음, 닻, 바나나 껍질 등.
 export function stunOf(card) {
@@ -158,8 +167,8 @@ export function inspectCard(card, factionId) {
   if (card.revived) kws.push('<li><b>👻 되살아남</b> 이미 한 번 되살아났다.</li>');
   if (card.submerged) kws.push('<li><b>🌊 잠항 중</b> 내 다음 턴이 올 때까지 공격하거나 대상으로 고를 수 없다.</li>');
   if (card.grown) kws.push(`<li><b>⚙ 성장 ${card.grown}</b> 태엽이 감겨 강해졌다.</li>`);
-  if (ATTRS[d.attr]) kws.unshift(`<li><b>${ATTRS[d.attr].icon} ${ATTRS[d.attr].name} 속성</b> 적 선원에게 닿으면 ${d.attr === 'bolt' ? '표식은 남기지 않고 반응만 터뜨려요.' : '이 속성의 표식을 묻혀요.'}</li>`);
-  if (card.mark) kws.push(`<li><b>${ATTRS[card.mark].icon} ${ATTRS[card.mark].name} 표식</b> ${reactionsOn(card.mark)}</li>`);
+  const attr = ATTRS[d.attr];
+  if (attr) kws.unshift(`<li><b>${attr.icon} ${attr.name}</b> — ${ATTRS[attr.beats].icon}에 강함, ${Object.values(ATTRS).find((a) => a.beats === d.attr).icon}에 약함</li>`);
   for (const y of SYNERGIES.filter((y) => y.a === card.defId || y.b === card.defId)) {
     kws.push(`<li><b>🔗 ${y.name}</b> 「${CARDS[y.a === card.defId ? y.b : y.a]?.name ?? '?'}」와(과) 갑판에 함께 있으면: ${y.text}</li>`);
   }
@@ -169,10 +178,6 @@ export function inspectCard(card, factionId) {
   ov.append(box);
   ov.hidden = false;
 }
-
-// 이 표식 위에서 터질 수 있는 반응들
-const reactionsOn = (mark) => Object.values(REACTIONS).filter((r) => r.mark === mark)
-  .map((r) => `${ATTRS[r.attr].icon} ${r.name}`).join(', ') || '반응이 없어요.';
 
 // 원래 카드 수치. 판 위에서 달라졌으면 지금 수치와 나란히 보여 준다.
 function origHtml(card) {

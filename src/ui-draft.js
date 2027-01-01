@@ -4,7 +4,7 @@ import { ATTRS } from './attrs.js';
 import { PICKS, copiesFor, picksDone, pickDraft, startDraft } from './draft.js';
 import { loadSave, setDraft } from './save.js';
 import { $, cardEl, inspectCard, holdable, josa } from './ui-card.js';
-import { curveHtml, isPartner, reactionsHtml, synergiesHtml, synergiesIn } from './ui-build.js';
+import { curveHtml, isPartner, synergiesHtml, synergiesIn } from './ui-build.js';
 
 let draft = null;
 let opts = {};
@@ -79,7 +79,7 @@ function render() {
 function showList() {
   const rows = Object.keys(draft.cards).sort((a, b) => CARDS[a].cost - CARDS[b].cost)
     .map((id) => `<div class="row-card"><i>${CARDS[id].cost}</i><span>${ATTRS[CARDS[id].attr].icon}</span><b>${CARDS[id].name}</b><em>×${draft.cards[id]}</em></div>`).join('');
-  $('draft-list-body').innerHTML = `<div class="re-list">${reactionsHtml(draft)}</div><div class="syn-list">${synergiesHtml(draft)}</div>
+  $('draft-list-body').innerHTML = `<div class="syn-list">${synergiesHtml(draft)}</div>
     <div class="draft-rows">${draft.main ? `<div class="row-card main-row"><i>${CARDS[draft.main].cost}</i><b>★ ${CARDS[draft.main].name}</b></div>` : ''}${rows}</div>`;
   $('draft-list').hidden = false;
 }

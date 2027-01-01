@@ -61,20 +61,14 @@ run('처음부터 끝까지', async ({ open, check, eq }) => {
     const fits = async (p, where) => eq(`${at} ${where}: 가로 넘침 없음`, await p.overflowX(), 0);
     const w = viewport.width;
     return [
-      // 첫 뽑기 → 덱 짜기 → 승리 → 뽑기권 → 뽑기
+      // 첫 뽑기 → 메인 고르기 → 승리 → 뽑기권 → 뽑기
       async () => {
         const p = await open({ viewport, storage: settings });
         await fits(p, '시작'); await p.shot(`09-start-${w}`);
-        await p.click('.faction.f-frost'); await p.click('#gacha-draw'); await p.waitForSelector('#gacha-show.done'); await p.click('#gacha-show');
-        await fits(p, '뽑기'); await p.shot(`09-gacha-${w}`);
-        await p.click('#gacha-close'); await p.click('#deck-new');
-        const [main] = (await p.save()).owned;
-        await p.tap(`#build-pool [data-id="${main}"] .card`); await p.click('#build-fill');
-        eq(`${at} 덱 30장`, await p.innerText('#build-count'), '30/30');
-        await fits(p, '덱 짜기'); await p.shot(`09-build-${w}`);
-        await p.click('#build-save');
-        if (await p.isVisible('#build')) await p.click('#build-back');
-        await p.click('#decks-list .tile-play');
+        await p.click('.faction.f-frost'); await p.click('#gacha-draw'); await p.waitForSelector('#gacha-show.done');
+        await fits(p, '뽑기'); await p.shot(`09-gacha-${w}`); await p.click('#gacha-show');
+        await fits(p, '메인 고르기'); await p.shot(`09-mains-${w}`);
+        await p.click('#decks-play');
         await p.waitForTimeout(1500); await hull(p, 40, 5);
         await fits(p, '대전');
         eq(`${at} 한 판을 끝까지`, await playOut(p), true);
@@ -100,7 +94,7 @@ run('처음부터 끝까지', async ({ open, check, eq }) => {
       async () => {
         const p = await open({ viewport, storage: settings });
         await p.click('#mode-list button:has-text("친구")');
-        for (const f of ['monkey', 'clock']) { await p.click(`.faction.f-${f}`); await p.locator('#decks-rec .tile-play').first().click(); }
+        for (const f of ['monkey', 'clock']) { await p.click(`.faction.f-${f}`); await p.click('#decks-play'); }
         await hull(p, 7, 7);
         eq(`${at} 친구와 한 판`, await playOut(p), true);
         eq(`${at} 친구와 한 뒤 뽑기권 0`, (await p.save()).tickets, 0);

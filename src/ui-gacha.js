@@ -7,14 +7,19 @@ import { $, cardEl, inspectCard, fxEnabled, josa } from './ui-card.js';
 let faction = null;
 let onClose = null;
 let timer = null;
+let once = false; // 하나 뽑으면 바로 닫는다(처음 고른 해적단)
+let got = null; // 이번에 마지막으로 뽑은 메인
 
 const isFree = (save, id) => !save.freeUsed.includes(id);
 export const canDrawFree = (id) => { const save = loadSave(); return isFree(save, id) && mainsOf(id).some((m) => !ownsMain(save, m)); };
 export const anyFree = () => Object.keys(FACTIONS).some(canDrawFree);
 
-export function openGacha(factionId, { onClose: done = null } = {}) {
+// onClose(mainId): 닫을 때 부른다. mainId는 방금 뽑은 메인(없으면 null).
+export function openGacha(factionId, { onClose: done = null, once: one = false } = {}) {
   faction = factionId;
   onClose = done;
+  once = one;
+  got = null;
   $('gacha-show').hidden = true;
   render();
   $('gacha').hidden = false;
@@ -22,7 +27,7 @@ export function openGacha(factionId, { onClose: done = null } = {}) {
 
 function close() {
   $('gacha').hidden = true;
-  onClose?.();
+  onClose?.(got);
 }
 
 function render() {
@@ -72,6 +77,7 @@ function draw() {
   if (!$('gacha-show').hidden) return;
   const { mainId } = drawMain(loadSave(), faction);
   if (!mainId) { render(); return; }
+  got = mainId;
   const show = $('gacha-show');
   show.className = 'gacha-show';
   const card = $('gacha-card');
@@ -95,6 +101,7 @@ function tapShow() {
   const show = $('gacha-show');
   if (!show.classList.contains('done')) { finish(); return; }
   show.hidden = true;
+  if (once) { close(); return; }
   render();
 }
 

@@ -1,158 +1,169 @@
 import { run, SMALL } from './helper.mjs';
 
-run('덱 짜기', async ({ open, check, eq }) => {
+run('메인 고르기와 카드 바꾸기', async ({ open, check, eq }) => {
   // 해적단의 카드 이름을 박지 않으려고 화면 안에서 고른다.
   const info = (p, f = 'flame') => p.evaluate(async (f) => {
-    const { mainsOf, poolFor } = await import('./src/deck.js');
+    const { autoDeck, mainsOf, poolFor } = await import('./src/deck.js');
     const { CARDS } = await import('./src/cards.js');
     const { SYNERGIES } = await import('./src/synergies.js');
-    const { RECOMMENDED } = await import('./src/decks.js');
     const mains = mainsOf(f);
-    const pool = poolFor(f);
     const y = SYNERGIES.find((y) => y.a === mains[0] || y.b === mains[0]);
-    return { mains, pool, uniques: pool.filter((id) => CARDS[id].tier === 'unique'), partner: y.a === mains[0] ? y.b : y.a, synergy: y.name, rec: RECOMMENDED[mains[0]].cards, cards: Object.fromEntries(pool.map((id) => [id, { attr: CARDS[id].attr, cost: CARDS[id].cost, name: CARDS[id].name, type: CARDS[id].type }])) };
+    return { mains, pool: poolFor(f), partner: y.a === mains[0] ? y.b : y.a, rec: Object.fromEntries(mains.map((m) => [m, autoDeck(m).cards])), names: Object.fromEntries([...poolFor(f), ...mains].map((id) => [id, CARDS[id].name])), cost: Object.fromEntries(poolFor(f).map((id) => [id, CARDS[id].cost])) };
   }, f);
   const base = { v: 1, owned: [], freeUsed: ['flame', 'deep'], tickets: 0, decks: [], draft: null };
-  const probe = await open();
-  const I = await info(probe);
+  const mine = (p) => p.evaluate(async () => { const ui = await import(`./${document.querySelector('script[type=module]').getAttribute('src')}`); return ui.decks.find((d) => d.faction === 'flame'); });
+  const slots = (p) => p.evaluate(() => Object.fromEntries([...document.querySelectorAll('#build-slots [data-id]')].map((e) => [e.dataset.id, +e.querySelector('.pool-n').textContent.replace(/\D/g, '')])));
+  const pool = (p) => p.evaluate(() => [...document.querySelectorAll('#build-pool [data-id]')].map((e) => e.dataset.id));
+  const picks = (p) => p.evaluate(() => [...document.querySelectorAll('.main-pick')].map((e) => [e.dataset.main, e.classList.contains('on')]));
+  const same = (a, b) => JSON.stringify(Object.entries(a).sort()) === JSON.stringify(Object.entries(b).sort());
+
+  // ── 처음 켠 사람: 해적단 → 무료 뽑기 → 대전. 카드 목록은 한 번도 안 본다 ──
+  const n = await open();
+  const I = await info(n);
   const [m0, m1, m2] = I.mains;
-  const pc = (id) => `#build-pool [data-id="${id}"] .card`;
-  const row = (id) => `#build-list [data-id="${id}"]`;
-  const count = (p) => p.innerText('#build-count');
+  await n.evaluate(() => { window.sawList = false; new MutationObserver(() => { if (!document.getElementById('build').hidden) window.sawList = true; }).observe(document.getElementById('build'), { attributes: true }); });
+  await n.click('.faction.f-flame');
+  check('첫 방문은 무료 뽑기', await n.isVisible('#gacha'));
+  await n.click('#gacha-draw'); await n.click('#gacha-show'); await n.click('#gacha-show');
+  check('뽑으면 바로 메인 고르기', await n.isVisible('#decks') && !(await n.isVisible('#gacha')));
+  const [got] = (await n.save()).owned;
+  eq('뽑은 메인이 골라져 있다', await picks(n), [[got, true]]);
+  await n.shot('03-first');
+  await n.click('#decks-play');
+  await n.waitForSelector('#game', { state: 'visible' });
+  const used = await mine(n);
+  check('추천 덱으로 시작', used.main === got && same(used.cards, I.rec[got]), JSON.stringify(used));
+  eq('카드 목록은 한 번도 안 봤다', await n.evaluate(() => window.sawList), false);
+  eq('안 바꾼 덱은 저장하지 않는다', (await n.save()).decks, []);
 
-  // 첫 방문이면 무료 뽑기부터
-  await probe.click('.faction.f-flame');
-  check('첫 방문은 뽑기 화면', await probe.isVisible('#gacha'));
-  await probe.click('#gacha-draw'); await probe.click('#gacha-show'); await probe.click('#gacha-show');
-  await probe.click('#gacha-close');
-  check('닫으면 덱 화면', await probe.isVisible('#decks'));
-
-  const p = await open({ storage: { 's2:save': { ...base, owned: [m0, m1] } } });
+  // ── 메인 고르기 ──
+  const p = await open({ storage: { 's2:save': { ...base, owned: [m0, m1, m2] } } });
   await p.click('.faction.f-flame');
-  check('갔던 해적단은 바로 덱 화면', await p.isVisible('#decks') && !(await p.isVisible('#gacha')));
-  await p.shot('03-decks-empty');
-  await p.click('#deck-new');
-  await p.tap(pc(m2));
-  eq('안 가진 메인은 못 고른다', await count(p), '0/30');
-  check('안 가진 메인이라고 알려 준다', (await p.innerText('#toast')).includes('아직 없'));
-  await p.click('#build-fill');
-  eq('메인 없이 추천 채우기는 안 된다', await count(p), '0/30');
-  await p.click(pc(m0));
-  eq('메인을 고르면 1/30', await count(p), '1/30');
+  eq('가진 메인만 나온다', (await picks(p)).map(([id]) => id).sort(), [m0, m1, m2].sort());
+  eq('하나는 골라져 있다', (await picks(p)).filter(([, on]) => on).length, 1);
+  await p.tap(`[data-main="${m1}"] .card`);
+  eq('누르면 고른다', (await picks(p)).find(([, on]) => on)[0], m1);
+  check('남은 메인 안내', (await p.innerText('.more-main')).includes('2장'));
+  await p.shot('03-mains');
+  await p.click('#decks-back'); await p.click('.faction.f-flame');
+  eq('마지막에 고른 메인을 기억한다', (await picks(p)).find(([, on]) => on)[0], m1);
+  await p.tap(`[data-main="${m0}"] .card`);
+  check('짝 안내', (await p.innerText('#decks-info')).includes(I.names[I.partner]));
 
-  // 넣고 빼기
-  const odd = I.pool.find((id) => !I.rec[id]);
-  await p.tap(pc(odd));
-  eq('누르면 +1', await count(p), '2/30');
-  await p.tap(row(odd));
-  eq('덱 목록에서 누르면 −1', await count(p), '1/30');
-  for (let i = 0; i < 4; i++) await p.tap(pc(odd));
-  eq('3장까지만', await count(p), '4/30');
-  check('3장이라고 알려 준다', (await p.innerText('#toast')).includes('3장'));
-  await p.shot('03-build-start');
-  const box = await p.locator(`#build-pool [data-id="${I.pool.find((id) => id !== odd)}"]`).first();
-  await box.scrollIntoViewIfNeeded();
-  const b = await box.boundingBox();
-  await p.mouse.move(b.x + 30, b.y + 40); await p.mouse.down(); await p.waitForTimeout(650); 
+  // ── 카드 바꾸기 ──
+  await p.click('#decks-edit');
+  eq('지금 덱이 칸으로 보인다', same(await slots(p), I.rec[m0]), true);
+  eq('메인의 짝에 🔗', await p.evaluate(() => [...document.querySelectorAll('#build-slots .link')].map((e) => e.parentElement.dataset.id)), [I.partner]);
+  check('안 바꿨으면 되돌리기 없음', !(await p.isVisible('#build-reset')) && !(await p.isVisible('#build-del')));
+  await p.shot('03-build');
+  const from = Object.keys(I.rec[m0]).find((id) => id !== I.partner && I.rec[m0][id] === 2) ?? Object.keys(I.rec[m0]).find((id) => id !== I.partner);
+  await p.tap(`#build-slots [data-id="${from}"] .card`);
+  const list = await pool(p);
+  eq('덱에 없는 카드만 나온다', [...list].sort(), I.pool.filter((id) => !I.rec[m0][id]).sort());
+  const gaps = list.map((id) => Math.abs(I.cost[id] - I.cost[from]));
+  check('비용이 비슷한 카드부터', gaps.every((g, i) => !i || gaps[i - 1] <= g), gaps.join());
+  check('무엇을 바꾸는지 보인다', (await p.innerText('#build-title')).includes(I.names[from]));
+  await p.shot('03-pool');
+  await p.click('#build-back');
+  eq('뒤로 가면 그대로', same(await slots(p), I.rec[m0]), true);
+  eq('아직 저장하지 않았다', (await p.save()).decks, []);
+  await p.tap(`#build-slots [data-id="${from}"] .card`);
+  const box = await p.locator('#build-pool .pool-item').nth(1).boundingBox();
+  await p.mouse.move(box.x + 30, box.y + 40); await p.mouse.down(); await p.waitForTimeout(650);
   check('길게 누르면 자세히 보기', await p.isVisible('#inspect'));
-  await p.shot('03-inspect');
   await p.mouse.up();
-  eq('길게 눌러도 추가되지 않는다', await count(p), '4/30');
   if (await p.isVisible('#inspect')) await p.click('#inspect');
+  check('길게 눌러도 바뀌지 않는다', await p.isVisible('#build-pool'));
+  const [to] = list;
+  await p.tap(`#build-pool [data-id="${to}"] .card`);
+  const want = { ...I.rec[m0], [to]: I.rec[m0][from] };
+  delete want[from];
+  eq('같은 장수로 통째로 바뀐다', same(await slots(p), want), true);
+  const s1 = await p.save();
+  eq('저절로 저장된다', [s1.decks.length, s1.decks[0].main, same(s1.decks[0].cards, want)], [1, m0, true]);
+  await p.tap(`#build-slots [data-id="${I.partner}"] .card`); await p.tap('#build-pool .card');
+  check('짝을 빼면 알려 준다', (await p.innerText('#toast')).includes('짝이 빠졌어요'));
+  eq('또 바꿔도 덱은 하나', (await p.save()).decks.length, 1);
+  await p.click('#build-back');
+  check('메인 고르기로 돌아온다', await p.isVisible('#decks'));
+  eq('메인마다 하나씩 그대로', (await picks(p)).length, 3);
+  check('짝이 없다고 알려 준다', (await p.innerText('#decks-info')).includes('이 덱에 없어요'));
+  await p.click('#decks-play');
+  eq('바꾼 덱으로 대전', same((await mine(p)).cards, (await p.save()).decks[0].cards), true);
 
-  // 추천 채우기, 요약
-  const summary = () => p.evaluate(() => ['build-curve', 'build-reactions', 'build-synergies'].map((id) => document.getElementById(id).textContent + document.getElementById(id).innerHTML.length));
-  const before = await summary();
-  await p.click('#build-fill');
-  eq('추천 채우기로 30/30', await count(p), '30/30');
-  check('넣어 둔 카드는 그대로 3장', (await p.locator(row(odd)).innerText()).includes('3'));
-  const after = await summary();
-  check('비용 그래프가 바뀐다', before[0] !== after[0]);
-  await p.shot('03-build-full');
-  await p.click('#build-tab-info');
-  await p.shot('03-build-info');
+  // ── 처음 덱으로 ──
+  await p.reload();
+  await p.click('.faction.f-flame'); await p.click('#decks-edit');
+  await p.click('#build-reset');
+  eq('한 번 더 묻는다', (await p.save()).decks.length, 1);
+  await p.shot('03-reset');
+  await p.click('#build-reset');
+  eq('처음 덱으로 돌아온다', [(await p.save()).decks, same(await slots(p), I.rec[m0])], [[], true]);
+  await p.click('#build-play');
+  eq('카드 바꾸기에서 바로 대전', same((await mine(p)).cards, I.rec[m0]), true);
 
-  // 반응과 시너지
-  const q = await open({ storage: { 's2:save': { ...base, owned: [m0, m1] } } });
-  await q.click('.faction.f-flame'); await q.click('#deck-new'); await q.click(pc(m0));
-  await q.click('#build-tab-info');
-  const syn = () => q.innerText('#build-synergies');
-  check('짝이 빠진 시너지', (await syn()).includes(I.synergy) && (await q.locator('#build-synergies .syn.missing').count()) >= 1);
-  await q.tap(pc(I.partner));
-  check('짝을 넣으면 완성', (await q.locator('#build-synergies .syn.done').innerText()).includes(I.synergy));
-  check('풀에서 짝에 🔗', await q.locator(`#build-pool [data-id="${I.partner}"] .link`).count() === 1);
-  const want = await q.evaluate(async ([m, list]) => {
-    const { REACTIONS } = await import('./src/attrs.js'); const { CARDS } = await import('./src/cards.js');
-    const has = new Set([m, ...list].map((id) => CARDS[id].attr));
-    return Object.values(REACTIONS).filter((r) => has.has(r.mark) && has.has(r.attr)).map((r) => r.name).sort();
-  }, [m0, [I.partner]]);
-  eq('덱의 반응 (2장)', (await q.locator('#build-reactions .re b').allInnerTexts()).sort(), want);
-  for (const attr of ['water', 'ice', 'bolt', 'grass', 'steel', 'fire']) await q.tap(pc(I.pool.find((id) => I.cards[id].attr === attr && I.cards[id].type === 'crew' && id !== I.partner)));
-  eq('여섯 속성이 다 있으면 9개 반응', await q.locator('#build-reactions .re').count(), 9);
-
-  // 거르기
-  await q.click('#build-attrs [data-attr="water"]');
-  await q.selectOption('#build-cost', '2');
-  const shown = await q.evaluate(() => [...document.querySelectorAll('#build-pool [data-id]')].map((e) => e.dataset.id));
-  eq('속성·비용 거르기가 함께', shown.sort(), I.pool.filter((id) => I.cards[id].attr === 'water' && I.cards[id].cost === 2).sort());
-
-  // 메인을 바꿔도 일반 카드는 남는다
-  const n = await count(q);
-  await q.click('#build-main');
-  await q.click(pc(m1));
-  eq('메인을 바꿔도 장수 그대로', await count(q), n);
-
-  // 저장 안 하고 나가기
-  await q.click('#build-back');
-  check('저장할지 묻는다', await q.isVisible('#build-leave'));
-  await q.shot('03-leave');
-  await q.click('#leave-stay');
-  eq('계속 고치기', await count(q), n);
-  await q.fill('#build-name', '물불 덱');
-  await q.click('#build-save');
-  await q.click('#build-back');
-  check('저장했으면 안 묻는다', await q.isVisible('#decks') && !(await q.isVisible('#build')));
-  const tile = q.locator('.deck-tile').first();
-  check('덜 짠 덱도 저장되고 이유가 보인다', (await tile.innerText()).includes('물불 덱') && (await tile.innerText()).includes('29장이어야'));
-  check('덜 짠 덱은 대전 불가', await tile.locator('.tile-play').isDisabled());
-  await tile.locator('.tile-edit').click();
-  await q.click(row(I.partner));
-  await q.click('#build-back'); await q.click('#leave-drop');
-  eq('그냥 나가면 저장된 것 그대로', (await q.save()).decks[0].cards[I.partner], 1);
-  await q.locator('.tile-edit').first().click();
-  await q.click('#build-fill');
-  await q.click('#build-back'); await q.click('#leave-save');
-  check('저장하고 나가면 대전 가능', !(await q.locator('.tile-play').first().isDisabled()));
-
-  // 5개까지, 지우기
-  for (let i = 0; i < 4; i++) { await q.click('#deck-new'); await q.click('#build-save'); await q.click('#build-back'); }
-  eq('덱 5개', await q.locator('.deck-tile').count(), 5);
-  check('5개면 새 덱 없음', !(await q.isVisible('#deck-new')) || await q.isDisabled('#deck-new'));
-  await q.shot('03-decks');
-  await q.locator('.tile-del').nth(4).click();
-  eq('지우기는 한 번 더 묻는다', (await q.save()).decks.length, 5);
-  await q.locator('.tile-del').nth(4).click();
-  eq('두 번 누르면 지운다', (await q.save()).decks.length, 4);
-
-  // 대전
-  await q.locator('.tile-play').first().click();
-  await q.waitForSelector('#game', { state: 'visible' });
-  const used = await q.evaluate(async () => { const ui = await import(`./${document.querySelector('script[type=module]').getAttribute('src')}`); return ui.state.players.map((x) => [x.factionId, x.mainId]); });
-  check('고른 덱으로 대전', used.some(([f, m]) => f === 'flame' && m === m1), JSON.stringify(used));
-
-  // 메인이 없는 덱
-  const z = await open({ storage: { 's2:save': { ...base, decks: [{ id: 'd1', name: '옛 덱', faction: 'flame', main: m0, cards: I.rec }] } } });
+  // ── 저장해 둔 옛 덱 ──
+  const ids = I.pool.slice(0, 16);
+  const mixed = Object.fromEntries([...ids.slice(0, 13).map((id) => [id, 2]), ...ids.slice(13).map((id) => [id, 1])]); // 2장×13 + 1장×3 = 29
+  const short = { [ids[0]]: 3, [ids[1]]: 1 };
+  const d = (id, name, main, cards) => ({ id, name, faction: 'flame', main, cards });
+  const olds = [d('d1', '제각각 덱', m0, mixed), d('d2', '덜 짠 덱', m1, short), d('d3', '메인 없는 덱', null, short), d('d4', '못 쓰는 덱', m2, I.rec[m2])];
+  const z = await open({ storage: { 's2:save': { ...base, owned: [m0, m1], decks: olds } } });
   await z.click('.faction.f-flame');
-  check('메인이 없는 덱의 이유', (await z.innerText('.deck-tile')).includes('이 메인 카드가 아직 없어요'));
-  check('메인이 없는 덱은 대전 불가', await z.isDisabled('.tile-play'));
+  eq('옛 덱이 모두 보인다', (await z.locator('.pick-name').allInnerTexts()).map((t) => t.replace('🔒 ', '')).sort(), olds.map((x) => x.name).sort());
+  await z.shot('03-old');
+  await z.tap('[data-key="d4"] .card');
+  check('메인이 없는 덱은 못 고르고 이유가 나온다', (await z.innerText('#toast')).includes('아직 없어요') && !(await z.evaluate(() => document.querySelector('[data-key="d4"]').classList.contains('on'))));
+  await z.tap('[data-key="d1"] .card'); await z.click('#decks-edit');
+  eq('장수 그대로 칸으로 보인다', same(await slots(z), mixed), true);
+  const one = ids[13];
+  await z.tap(`#build-slots [data-id="${one}"] .card`);
+  const t1 = (await pool(z))[0];
+  await z.tap(`#build-pool [data-id="${t1}"] .card`);
+  eq('1장짜리 칸은 1장으로 바뀐다', (await slots(z))[t1], 1);
+  eq('다른 덱은 건드리지 않는다', (await z.save()).decks.slice(1), olds.slice(1));
+  await z.click('#build-back');
+  for (const key of ['d2', 'd3']) {
+    await z.tap(`[data-key="${key}"] .card`); await z.click('#decks-edit');
+    const now = await slots(z);
+    eq(`${key}: 덜 짠 덱은 채워져 있다`, [Object.values(now).reduce((a, b) => a + b, 0), now[ids[0]]], [29, 3]);
+    await z.click('#build-back');
+  }
+  // 같은 메인의 덱이 둘이면 지울 수 있다
+  const two = (await z.evaluate(() => document.querySelector('[data-key="d3"]').dataset.main));
+  eq('메인 없던 덱은 가진 메인에 붙는다', two, m0);
+  await z.tap('[data-key="d3"] .card'); await z.click('#decks-edit');
+  await z.click('#build-del');
+  eq('지우기는 한 번 더 묻는다', (await z.save()).decks.length, 4);
+  await z.click('#build-del');
+  eq('두 번 누르면 그 덱만 지운다', (await z.save()).decks.map((x) => x.id), ['d1', 'd2', 'd4']);
+  eq('지우면 그 메인의 다른 덱이 골라져 있다', await z.evaluate(() => document.querySelector('.main-pick.on').dataset.key), 'd1');
+  await z.tap('[data-key="d2"] .card'); await z.click('#decks-play');
+  const filled = await mine(z);
+  eq('덜 짠 옛 덱으로도 대전', [filled.main, Object.values(filled.cards).reduce((a, b) => a + b, 0)], [m1, 29]);
 
-  for (const [at, viewport] of [['844×390', undefined], ['667×375', SMALL]]) {
-    const m = await open({ viewport, storage: { 's2:save': { ...base, owned: I.mains, decks: [{ id: 'd1', name: '덱', faction: 'flame', main: m0, cards: I.rec }] } } });
+  // 저장한 덱이 가득 찼으면 바꾸지 않고 알린다
+  const full = await open({ storage: { 's2:save': { ...base, owned: [m0, m1], decks: Array.from({ length: 5 }, (_, i) => d(`f${i}`, `덱 ${i}`, m0, I.rec[m0])) } } });
+  await full.click('.faction.f-flame');
+  await full.tap(`[data-key="${m1}"] .card`); await full.click('#decks-edit');
+  await full.tap('#build-slots .card'); await full.tap('#build-pool .card');
+  check('가득 찼다고 알린다', (await full.innerText('#toast')).includes('가득'));
+  eq('옛 덱은 그대로 5개', (await full.save()).decks.length, 5);
+
+  for (const [at, viewport] of [['844×390', undefined], ['667×375', SMALL], ['1280×800', { width: 1280, height: 800 }], ['세로 390×844', { width: 390, height: 844 }]]) {
+    const m = await open({ viewport, storage: { 's2:save': { ...base, owned: I.mains, decks: [d('d1', '이름이 아주아주 긴 덱', m0, mixed)] } } });
+    const w = m.viewportSize().width;
     await m.click('.faction.f-flame');
-    eq(`${at} 덱 목록 버튼`, await m.badButtons('#decks'), []);
-    await m.click('.tile-edit');
+    eq(`${at} 메인 고르기 버튼`, await m.badButtons('#decks'), []);
+    check(`${at} 메인 고르기가 한 화면에`, await m.evaluate(() => { const e = document.querySelector('#decks .wide-panel'); return e.scrollHeight <= e.clientHeight + 1; }));
+    if (w > 640) check(`${at} 메인 5장이 밀지 않아도 보인다`, await m.evaluate(() => { const e = document.getElementById('decks-list'); return e.scrollWidth <= e.clientWidth + 1; }));
+    await m.shot(`03-mains-${w}`);
+    await m.click('#decks-edit');
     eq(`${at} 가로 넘침 없음`, await m.overflowX(), 0);
-    eq(`${at} 덱 짜기 버튼`, await m.badButtons('#build'), []);
-    await m.shot(`03-build-${m.viewportSize().width}`);
+    eq(`${at} 카드 바꾸기 버튼`, await m.badButtons('#build'), []);
+    await m.shot(`03-build-${w}`);
+    await m.tap('#build-slots .card');
+    eq(`${at} 고르는 화면 버튼`, await m.badButtons('#build'), []);
+    await m.shot(`03-pool-${w}`);
   }
 });
