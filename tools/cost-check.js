@@ -7,12 +7,14 @@ export const KW_VALUE = {
   charge: 1, guard: 1, plunder: 1, sneak: 1, reach: 1, elastic: 1, tension: 1, ghost: 2, scorch: 1,
   lifesteal: 1, double: 2, shield: 1, thorns: 1, stealth: 1, grow: 2, slash: 1, tailwind: 1, submerge: 1,
   trade: 0, chill: 1, ripen: 2, devour: 1, spore: 1, odm: 1, devotion: 1, titan: 2,
-  exchange: 0, material: 0,
+  exchange: 0, material: 0, awaken: 1, onepunch: 2,
 };
 
 // 등장·유언·턴 끝 같은 효과의 값(키워드 말고 카드 글에 적힌 효과).
 export const EFFECT = {
   usopp: 2.5, chopper: 2, ace: 4, inferno: 4, spicy: 2, spicer: 1, cook: 1, jinbe: 2, cachalot: 1, abyss: 3, seakraken: 4, tom: 1, smelt: 1, hachi: 2, crocus: 1, ursula: 2, scrat: 3, sid: 2.5, diego: 3, frostqueen: 4, scratte: 2, edward: 2, armstrong: 2, kimblee: 2, alphonse: 1, mustang: 4, winry: 2, jerso: 2, maychang: 1, donkeykong: 2, electivire: 3, wukong: 2, kingkong: 4, banana: 2, coconut: 1, troop: 6, vegapunk: 2, ironman: 2.5, bigben: 4, rewind: 5.95, tinker: 3,
+  kureha: 2, nemo: 3, law: 3, strange: 3, hiriluk: 1, igor: 1, aronnax: 2, wong: 1,
+  metalbat: 2, genos: 3, tatsumaki: 4, zenko: 1, kuseno: 2, king: 2, fubuki: 2.5,
   lookout: 2, tide: 1, grill: 2, gull: 1, skewer: 2, orangutan: 3,
 };
 

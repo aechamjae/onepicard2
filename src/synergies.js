@@ -44,4 +44,18 @@ export const SYNERGIES = [
   { id: 'golem', a: 'golem', b: 'tinker', name: '슈퍼!', text: '땜장이가 새 무기를 달아 준다. 커티프람에게 공격력 +2, 체력 +2.', effect: (g, a) => g.buff(a.uid, 2, 2) },
   { id: 'optimus', a: 'optimus', b: 'bumblebee', name: '오토봇, 출동!', text: '부하 범블비가 길을 열어 주자 대장이 전속력으로 들이받는다. 옵티머스 프라임의 공격력 +3.', effect: (g, a) => g.buff(a.uid, 3, 0) },
   { id: 'bigben', a: 'bigben', b: 'lookout', name: '종소리', text: '감시병이 꼭대기에서 종을 울려 적을 얼빠지게 한다. 서로 다른 무작위 적 선원 둘은 다음 턴에 공격할 수 없다.', effect: (g) => pickFoes(g, 2).forEach((uid) => g.freeze(uid, 'grab')) },
+
+  // ── 🩺 잠수함 외과단 ──
+  { id: 'kureha', a: 'kureha', b: 'hiriluk', name: '기적의 벚꽃', text: '드럼 왕국의 눈 위에 분홍 벚꽃이 흩날린다. 두 선원 모두 체력 +2. 카드 1장을 뽑는다.', effect: (g, a, b) => { g.buff(a.uid, 0, 2); g.buff(b.uid, 0, 2); g.draw(1); } },
+  { id: 'frankenstein', a: 'frankenstein', b: 'igor', name: '살아났다!', text: '이고르가 번개 장치를 당기자 괴물이 벌떡 일어난다. 프랑켄슈타인의 괴물에게 공격력 +3.', effect: (g, a) => g.buff(a.uid, 3, 0) },
+  { id: 'nemo', a: 'nemo', b: 'aronnax', name: '해저 2만 리', text: '함께 바닷속을 누비며 새로운 것을 찾아낸다. 카드 2장을 뽑는다.', effect: (g) => g.draw(2) },
+  { id: 'law', a: 'law', b: 'bepo', name: '하트 해적단', text: '베포가 쓰러진 로우를 안고 바다로 달아난다. 로우가 처음 쓰러지면 체력 1로 한 번 되살아난다.', effect: (g, a) => g.grant(a.uid, 'ghost') },
+  { id: 'strange', a: 'strange', b: 'wong', name: '시간을 되돌려', text: '두 마법사가 시간을 다치기 전으로 돌린다. 내 선원 모두의 체력을 모두 회복한다.', effect: (g) => g.me.board.forEach((c) => { c.hp = Math.max(c.hp, c.maxHp); }) },
+
+  // ── 👊 히어로 협회 ──
+  { id: 'metalbat', a: 'metalbat', b: 'zenko', name: '오빠 힘내!', text: '여동생 앞에서 질 수는 없다. 금속 배트에게 공격력 +2와 보호막.', effect: (g, a) => { g.buff(a.uid, 2, 0); g.shield(a.uid); } },
+  { id: 'atomicsamurai', a: 'atomicsamurai', b: 'iaian', name: '아토믹 참', text: '제자가 틈을 만들자 스승이 산산이 베어 낸다. 공격력이 가장 높은 적 선원에게 3 피해.', effect: (g) => { const t = topFoe(g); if (t) g.damageCrew(t.uid, 3); } },
+  { id: 'genos', a: 'genos', b: 'kuseno', name: '새 부품', text: '쿠세노 박사가 더 센 부품으로 갈아 끼워 준다. 제노스에게 공격력 +2, 체력 +2.', effect: (g, a) => g.buff(a.uid, 2, 2) },
+  { id: 'tatsumaki', a: 'tatsumaki', b: 'fubuki', name: '에스퍼 자매', text: '자매가 염동력을 합쳐 적 갑판을 뒤흔든다. 모든 적 선원에게 1 피해.', effect: (g) => g.damageAllFoes(1) },
+  { id: 'saitama', a: 'saitama', b: 'king', name: '지상 최강의 사나이', text: '다들 킹을 겁내는 사이 사이타마가 나선다. 사이타마가 이번 턴에 바로 공격할 수 있다.', effect: (g, a) => g.ready(a.uid) },
 ];

@@ -12,6 +12,7 @@ import { board, play, def, attack, end } from './helpers.js';
 const FACTION_ATTRS = {
   flame: ['fire', 'grass'], deep: ['water', 'ice', 'bolt'], frost: ['ice', 'water', 'steel'],
   alchemy: ['bolt', 'steel', 'fire'], monkey: ['grass', 'bolt'], clock: ['steel', 'bolt'],
+  surgeon: ['water', 'bolt', 'steel'], hero: ['fire', 'grass', 'steel'],
 };
 const real = Object.keys(CARDS).filter((id) => !/^[tz]_/.test(id) && id !== 'coin');
 const tier = (t) => real.filter((id) => CARDS[id].tier === t);
@@ -42,6 +43,7 @@ test('모든 카드에 필요한 값이 있고, 이름이 겹치지 않고, 키�
 });
 
 test('메인과 고유는 해적단마다 5종이고 해적단 속성 안에 있다', () => {
+  assert.deepEqual(Object.keys(FACTION_ATTRS).sort(), Object.keys(FACTIONS).sort());
   for (const [f, attrs] of Object.entries(FACTION_ATTRS)) {
     const mains = mainsOf(f);
     assert.equal(mains.length, 5, f);
@@ -66,13 +68,13 @@ test('시너지는 모두 선원끼리이고 이름이 겹치지 않는다', () 
 test('메인마다 시너지 짝이 하나씩 있고, 해적단 안에서 겹치지 않는다', () => {
   const pairs = SYNERGIES;
   assert.deepEqual(pairs.map((x) => x.a).sort(), tier('main').sort());
-  assert.equal(pairs.length, 30);
+  assert.equal(pairs.length, 40);
   for (const x of pairs) assert.ok(poolFor(CARDS[x.a].faction).includes(x.b), x.id);
   for (const f of Object.keys(FACTIONS)) assert.equal(new Set(pairs.filter((x) => CARDS[x.a].faction === f).map((x) => x.b)).size, 5, f);
 });
 
 test('추천 덱: 메인마다 하나, 규칙 통과, 10종(3장씩, 한 종만 2장), 비용 2 이하 8장 이상, 짝 3장', () => {
-  assert.equal(tier('main').length, 30);
+  assert.equal(tier('main').length, 40);
   assert.deepEqual(Object.keys(RECOMMENDED).sort(), tier('main').sort());
   for (const [main, { cards }] of Object.entries(RECOMMENDED)) {
     assert.deepEqual(validateDeck({ faction: CARDS[main].faction, main, cards }), [], main);
@@ -189,6 +191,11 @@ const EXPECT = {
   kingkong: { joined: 2 },
   ironman: { dmg: '1,1,1' },
   bigben: { draw: 2 },
+  kureha: [{ hp: '4,0', shield: 1 }, (me) => { me[0].hp = 9; me[1].hp = 6; }],
+  nemo: { dmg: '2,2,0' },
+  strange: { shield: 2 },
+  genos: { dmg: '3,0,0' },
+  tatsumaki: { dmg: '2,2,2' },
   // 고유
   spicy: { burn: 1 },
   spicer: { dmg: '1,0,0' },
@@ -207,6 +214,13 @@ const EXPECT = {
   troop: { joined: 2 },
   tinker: { atk: '2,0', hp: '2,0' },
   rewind: { draw: 1 },
+  hiriluk: { heal: 3 },
+  aronnax: { draw: 1 },
+  wong: { shield: 1 },
+  zenko: { atk: '1,0' },
+  kuseno: { atk: '1,0', hp: '1,0' },
+  king: { freeze: 1 },
+  fubuki: { hp: '1,1' },
 };
 test('카드의 효과가 카드 글의 숫자와 같다', () => {
   for (const [id, e] of Object.entries(EXPECT)) {
@@ -215,7 +229,7 @@ test('카드의 효과가 카드 글의 숫자와 같다', () => {
   }
 });
 // 상황이 필요해 아래에서 따로 확인하는 카드
-const ELSEWHERE = ['edward', 'armstrong', 'electivire', 'vegapunk', 'chopper', 'abyss', 'kimblee'];
+const ELSEWHERE = ['edward', 'armstrong', 'electivire', 'vegapunk', 'chopper', 'abyss', 'kimblee', 'law', 'igor'];
 test('효과가 있는 카드는 모두 숫자를 확인한다', () => {
   const list = real.filter((id) => CARDS[id].tier !== 'token');
   const has = list.filter((id) => ['onPlay', 'effect', 'onDeath', 'onTurnEnd', 'onAllyDeath'].some((k) => CARDS[id][k]));
@@ -275,6 +289,8 @@ const SYN = {
   edward: { shield: 1 }, armstrong: { shield: 1, b: [2, 0] }, kimblee: { dmg: 2, freeze: 1 }, alphonse: { a: [0, 3], shield: 2 }, mustang: { dmg: 3 },
   donkeykong: { a: [2, 2], b: [1, 0] }, electivire: { dmg: 3 }, wukong: { shield: 1 }, kingkong: { b: [3, 3] }, kraken: { heal: 5 },
   vegapunk: { b: [3, 3] }, ironman: { dmg: 7 }, golem: { a: [2, 2] }, optimus: { a: [3, 0], shield: 1 }, bigben: { freeze: 2 },
+  kureha: { a: [0, 2], b: [0, 2], shield: 1 }, frankenstein: { a: [3, 0] }, nemo: { dmg: 4 }, law: { dmg: 24 }, strange: { shield: 1 },
+  metalbat: { a: [2, 0], shield: 1 }, atomicsamurai: { dmg: 3 }, genos: { a: [2, 2], dmg: 3 }, tatsumaki: { dmg: 9 }, saitama: { shield: 1 },
 };
 test('메인 시너지의 효과가 글의 숫자와 같다', () => {
   assert.deepEqual(Object.keys(SYN).sort(), tier('main').sort());
@@ -295,11 +311,11 @@ test('메인 시너지의 효과가 글의 숫자와 같다', () => {
   }
 });
 test('시너지로 바로 공격하게 되는 짝', () => {
-  for (const [main, who] of [['diego', 'shira'], ['inferno', 'cook']]) {
-    const { s, me } = board([who], []);
+  for (const [main, mate, who = mate] of [['diego', 'shira'], ['inferno', 'cook'], ['saitama', 'king', 'saitama']]) {
+    const { s, me } = board([mate], []);
     me[0].canAttack = false;
     play(s, main);
-    assert.equal(s.players[0].board[0].canAttack, true, main);
+    assert.equal(s.players[0].board.find((c) => c.defId === who).canAttack, true, main);
   }
 });
 test('스크랫 시너지는 얼어붙은 적에게 2 피해를 더 준다', () => {
@@ -326,4 +342,38 @@ test('고르는 전술의 AI는 상성 +2까지 세어 잡을 수 있는 적을 
     play(s, id, foe[1]);
     assert.ok(!s.players[1].board.includes(foe[1]), `${id} 처치`);
   }
+});
+
+test('로우는 모든 적, 이고르는 공격력이 가장 높은 적의 공격력과 체력을 뒤바꾼다', () => {
+  const a = board([], ['t_fire', 't_fire']);
+  play(a.s, 'law');
+  assert.deepEqual(a.foe.map((c) => [c.atk, c.hp]), [[10, 2], [10, 2]]);
+  const b = board([], ['t_fire', 't_fire']);
+  b.foe[1].atk = 5;
+  play(b.s, 'igor');
+  assert.deepEqual(b.foe.map((c) => [c.atk, c.hp]), [[2, 10], [10, 5]]);
+});
+test('하트 해적단: 어느 쪽을 먼저 내도 베포가 로우를 한 번만 살린다', () => {
+  for (const [first, second] of [['bepo', 'law'], ['law', 'bepo']]) {
+    const { s } = board([first], ['t_fire']);
+    play(s, second);
+    def('t_hit', { type: 'tactic', effect: (g) => g.slay(g.me.board.find((c) => c.defId === 'law').uid) });
+    play(s, 't_hit');
+    assert.equal(s.players[0].board.find((c) => c.defId === 'law')?.hp, 1, first);
+    play(s, 't_hit');
+    assert.ok(!s.players[0].board.some((c) => c.defId === 'law'), first);
+  }
+});
+test('시간을 되돌려: 내 선원 모두의 체력을 회복한다', () => {
+  const { s, me } = board(['wong', 't_fire'], []);
+  me[0].hp = 1; me[1].hp = 3;
+  play(s, 'strange');
+  assert.deepEqual(me.slice(0, 2).map((c) => c.hp), [3, 10]);
+});
+test('금속 배트는 맞고 버틸 때마다 공격력 +1, 최대 3번', () => {
+  const { s, me } = board(['metalbat'], []);
+  me[0].hp = me[0].maxHp = 20;
+  def('t_poke', { type: 'tactic', effect: (g) => g.damageCrew(g.me.board[0].uid, 1) });
+  const atk = [1, 2, 3, 4].map(() => { play(s, 't_poke'); return me[0].atk; });
+  assert.deepEqual(atk, [4, 5, 6, 6]);
 });

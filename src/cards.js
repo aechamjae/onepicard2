@@ -32,6 +32,8 @@ export const KEYWORDS = {
   titan: { name: '거인화', desc: '처음 쓰러지면 카드에 적힌 거인이 되어 그 자리에서 다시 일어난다(쓰러진 것으로 치지 않는다).' },
   exchange: { name: '등가교환', desc: '낼 때 손패에서 재료 카드를 먼저, 없으면 가장 싼 카드 1장을 버리고 추가 효과를 낸다. 행운의 동전은 버리지 않는다. 버릴 카드가 없으면 추가 효과도 없다.' },
   material: { name: '재료', desc: '등가교환으로 버려지면 카드에 적힌 효과가 터진다.' },
+  awaken: { name: '각성', desc: '피해를 받고 살아남거나 보호막이 깨지면 한 번만 공격력 +2. 그 싸움의 반격에는 더해지지 않는다.' },
+  onepunch: { name: '원펀치', desc: '공격해서 피해를 준 적 선원은 남은 체력과 상관없이 쓰러진다. 보호막은 뚫지 못하고, 망령과 거인화는 다시 일어난다.' },
 };
 
 // 카드 효과 안에서 키워드를 확인할 때 쓴다(효과로 얻은 키워드 포함).
@@ -404,7 +406,7 @@ export const CARDS = {
     onPlay: (g) => g.foe.board.filter((c) => c.frozen).map((c) => c.uid).forEach((uid) => g.damageCrew(uid, 3)),
   },
   sid: {
-    name: '시드', attr: 'water', tier: 'main', faction: 'frost', type: 'crew', cost: 5, atk: 4, hp: 5, art: '🦥',
+    name: '시드', attr: 'water', tier: 'main', faction: 'frost', type: 'crew', cost: 5, atk: 4, hp: 6, art: '🦥',
     text: '녹은 빙하를 미끄러져 내려오는 나무늘보. 등장: 모든 적 선원에게 1 피해.',
     onPlay: (g) => g.damageAllFoes(1),
   },
@@ -461,12 +463,12 @@ export const CARDS = {
     onDeath: (g) => g.damageAllFoes(2),
   },
   alphonse: {
-    name: '알', attr: 'steel', tier: 'main', faction: 'alchemy', type: 'crew', cost: 6, atk: 3, hp: 8, art: '🩶', keywords: ['guard', 'shield'],
+    name: '알', attr: 'steel', tier: 'main', faction: 'alchemy', type: 'crew', cost: 6, atk: 4, hp: 8, art: '🩶', keywords: ['guard', 'shield'],
     text: '속이 빈 갑옷 연금술사. 등장: 돌벽(0/3 수호)을 하나 세운다.',
     onPlay: (g) => g.summon('stonewall', 1),
   },
   mustang: {
-    name: '머스탱', attr: 'fire', tier: 'main', faction: 'alchemy', type: 'crew', cost: 7, atk: 5, hp: 6, art: '❤️‍🔥', keywords: ['scorch'],
+    name: '머스탱', attr: 'fire', tier: 'main', faction: 'alchemy', type: 'crew', cost: 7, atk: 6, hp: 6, art: '❤️‍🔥', keywords: ['scorch'],
     text: '불꽃의 연금술사. 등장: 적 선원 모두에게 불을 붙인다.',
     onPlay: (g) => g.burnAllFoes(),
   },
@@ -506,7 +508,7 @@ export const CARDS = {
     onPlay: (g) => g.foe.board.filter((c) => CARDS[c.defId].attr === 'grass').map((c) => c.uid).forEach((uid) => g.damageCrew(uid, 2)),
   },
   wukong: {
-    name: '손오공', attr: 'bolt', tier: 'main', faction: 'monkey', type: 'crew', cost: 6, atk: 5, hp: 5, art: '☁️', keywords: ['charge'],
+    name: '손오공', attr: 'bolt', tier: 'main', faction: 'monkey', type: 'crew', cost: 6, atk: 5, hp: 6, art: '☁️', keywords: ['charge'],
     text: '제천대성. 등장: 분신으로 꼬마 원숭이(1/1 돌격) 1마리를 부른다.',
     onPlay: (g) => g.summon('monkey', 1),
   },
@@ -516,7 +518,7 @@ export const CARDS = {
     onPlay: (g) => g.summon('monkey', 2),
   },
   kraken: {
-    name: '로빈이', attr: 'grass', tier: 'main', faction: 'monkey', type: 'crew', cost: 8, atk: 7, hp: 10, art: '🗿', keywords: ['guard'],
+    name: '로빈이', attr: 'grass', tier: 'main', faction: 'monkey', type: 'crew', cost: 8, atk: 8, hp: 10, art: '🗿', keywords: ['guard'],
     text: '원숭이들이 받드는 정글의 거대 석상.',
   },
   chimp: {
@@ -564,7 +566,7 @@ export const CARDS = {
     text: '트럭으로 변신하는 오토봇 대장.',
   },
   bigben: {
-    name: '빅벤', attr: 'steel', tier: 'main', faction: 'clock', type: 'crew', cost: 8, atk: 5, hp: 8, art: '🕰️', keywords: ['guard'],
+    name: '빅벤', attr: 'steel', tier: 'main', faction: 'clock', type: 'crew', cost: 8, atk: 5, hp: 9, art: '🕰️', keywords: ['guard'],
     text: '걸어 다니는 시계탑. 등장: 카드 2장을 뽑는다.',
     onPlay: (g) => g.draw(2),
   },
@@ -595,6 +597,101 @@ export const CARDS = {
   // ── 토큰 ──
   monkey: { name: '꼬마 원숭이', attr: 'grass', tier: 'token', faction: 'monkey', type: 'crew', cost: 1, atk: 1, hp: 1, art: '🐵', keywords: ['charge'], text: '' },
   stonewall: { name: '돌벽', attr: 'steel', tier: 'token', faction: 'alchemy', type: 'crew', cost: 0, atk: 0, hp: 3, art: '🗻', keywords: ['guard'], text: '' },
+
+  // ── 🩺 잠수함 외과단 ──
+  kureha: {
+    name: '닥터 쿠레하', attr: 'steel', tier: 'main', faction: 'surgeon', type: 'crew', cost: 4, atk: 3, hp: 5, art: '👩‍⚕️',
+    text: '드럼 왕국의 명의. 등장: 가장 많이 다친 다른 아군 선원의 체력을 모두 회복하고 보호막을 씌운다.',
+    onPlay: (g, self) => {
+      const c = g.me.board.filter((c) => c.uid !== self.uid).sort((a, b) => (b.maxHp - b.hp) - (a.maxHp - a.hp))[0];
+      if (c) { c.hp = Math.max(c.hp, c.maxHp); g.shield(c.uid); }
+    },
+  },
+  frankenstein: {
+    name: '프랑켄슈타인의 괴물', attr: 'bolt', tier: 'main', faction: 'surgeon', type: 'crew', cost: 5, atk: 4, hp: 4, art: '🧟', keywords: ['guard', 'ghost'],
+    text: '번개를 맞고 깨어난 괴물.',
+  },
+  nemo: {
+    name: '네모 함장', attr: 'water', tier: 'main', faction: 'surgeon', type: 'crew', cost: 6, atk: 4, hp: 5, art: '🔱', keywords: ['submerge'],
+    text: '잠수함 노틸러스의 함장. 등장: 서로 다른 무작위 적 선원 둘에게 2 피해.',
+    onPlay: (g) => pickFoes(g, 2).forEach((uid) => g.damageCrew(uid, 2)),
+  },
+  law: {
+    name: '로우', attr: 'water', tier: 'main', faction: 'surgeon', type: 'crew', cost: 7, atk: 5, hp: 7, art: '🫀', keywords: ['submerge'],
+    text: '죽음의 외과의. 등장: 모든 적 선원의 공격력과 체력을 뒤바꾼다.',
+    onPlay: (g) => g.foe.board.map((c) => c.uid).forEach((uid) => g.swapStats(uid)),
+  },
+  strange: {
+    name: '닥터 스트레인지', attr: 'bolt', tier: 'main', faction: 'surgeon', type: 'crew', cost: 8, atk: 6, hp: 8, art: '🧙',
+    text: '외과의사였던 마법사. 등장: 다른 아군 선원 모두에게 보호막을 씌운다.',
+    onPlay: (g, self) => g.me.board.filter((c) => c.uid !== self.uid).forEach((c) => g.shield(c.uid)),
+  },
+  hiriluk: {
+    name: '히루루크', attr: 'steel', tier: 'unique', faction: 'surgeon', type: 'crew', cost: 2, atk: 2, hp: 2, art: '🌸',
+    text: '등장: 내 배의 선체를 3 회복한다.',
+    onPlay: (g) => g.healShip(3),
+  },
+  igor: {
+    name: '이고르', attr: 'bolt', tier: 'unique', faction: 'surgeon', type: 'crew', cost: 2, atk: 2, hp: 2, art: '🕯️',
+    text: '등장: 공격력이 가장 높은 적 선원의 공격력과 체력을 뒤바꾼다.',
+    onPlay: (g) => { const t = topFoe(g); if (t) g.swapStats(t.uid); },
+  },
+  aronnax: {
+    name: '아로낙스 교수', attr: 'water', tier: 'unique', faction: 'surgeon', type: 'crew', cost: 3, atk: 2, hp: 2, art: '📖', keywords: ['submerge'],
+    text: '등장: 카드 1장을 뽑는다.',
+    onPlay: (g) => g.draw(1),
+  },
+  bepo: { name: '베포', attr: 'water', tier: 'unique', faction: 'surgeon', type: 'crew', cost: 3, atk: 3, hp: 4, art: '🐻‍❄️', keywords: ['guard'], text: '' },
+  wong: {
+    name: '웡', attr: 'bolt', tier: 'unique', faction: 'surgeon', type: 'crew', cost: 3, atk: 3, hp: 3, art: '📿',
+    text: '등장: 무작위 다른 아군 선원에게 보호막을 씌운다.',
+    onPlay: (g, self) => { const c = g.randomAllyCrew(self.uid); if (c) g.shield(c.uid); },
+  },
+
+  // ── 👊 히어로 협회 ──
+  metalbat: {
+    name: '금속 배트', attr: 'steel', tier: 'main', faction: 'hero', type: 'crew', cost: 4, atk: 3, hp: 5, art: '⚾', rage: 3,
+    text: '기합으로 싸우는 불량배 히어로. 피해를 받고 버티거나 보호막이 깨질 때마다 공격력 +1(최대 3번).',
+  },
+  atomicsamurai: {
+    name: '아토믹 사무라이', attr: 'steel', tier: 'main', faction: 'hero', type: 'crew', cost: 5, atk: 5, hp: 5, art: '🗡️', keywords: ['slash'],
+    text: '눈 깜짝할 사이에 베는 검객 히어로.',
+  },
+  genos: {
+    name: '제노스', attr: 'fire', tier: 'main', faction: 'hero', type: 'crew', cost: 6, atk: 5, hp: 5, art: '🤖', keywords: ['scorch'],
+    text: '사이타마의 사이보그 제자. 등장: 공격력이 가장 높은 적 선원에게 3 피해.',
+    onPlay: (g) => { const t = topFoe(g); if (t) g.damageCrew(t.uid, 3); },
+  },
+  tatsumaki: {
+    name: '타츠마키', attr: 'grass', tier: 'main', faction: 'hero', type: 'crew', cost: 7, atk: 5, hp: 6, art: '🌪️',
+    text: '전율의 타츠마키. 등장: 모든 적 선원에게 2 피해.',
+    onPlay: (g) => g.damageAllFoes(2),
+  },
+  saitama: {
+    name: '사이타마', attr: 'fire', tier: 'main', faction: 'hero', type: 'crew', cost: 8, atk: 6, hp: 8, art: '👊', keywords: ['onepunch', 'shield'],
+    text: '취미로 히어로를 하는 사람.',
+  },
+  zenko: {
+    name: '젠코', attr: 'grass', tier: 'unique', faction: 'hero', type: 'crew', cost: 1, atk: 0, hp: 2, art: '🎀',
+    text: '등장: 무작위 다른 아군 선원에게 공격력 +1.',
+    onPlay: (g, self) => { const c = g.randomAllyCrew(self.uid); if (c) g.buff(c.uid, 1, 0); },
+  },
+  kuseno: {
+    name: '쿠세노 박사', attr: 'steel', tier: 'unique', faction: 'hero', type: 'crew', cost: 2, atk: 1, hp: 3, art: '🧑‍🔬',
+    text: '등장: 무작위 다른 아군 선원에게 공격력 +1, 체력 +1.',
+    onPlay: (g, self) => { const c = g.randomAllyCrew(self.uid); if (c) g.buff(c.uid, 1, 1); },
+  },
+  king: {
+    name: '킹', attr: 'fire', tier: 'unique', faction: 'hero', type: 'crew', cost: 3, atk: 1, hp: 4, art: '🎮',
+    text: '등장: 공격력이 가장 높은 적 선원이 겁먹어 다음 턴에 공격할 수 없다.',
+    onPlay: (g) => { const t = topFoe(g); if (t) g.freeze(t.uid, 'fear'); },
+  },
+  iaian: { name: '이아이안', attr: 'steel', tier: 'unique', faction: 'hero', type: 'crew', cost: 3, atk: 3, hp: 3, art: '🤺', keywords: ['slash'], text: '' },
+  fubuki: {
+    name: '후부키', attr: 'grass', tier: 'unique', faction: 'hero', type: 'crew', cost: 4, atk: 3, hp: 4, art: '🍃',
+    text: '등장: 다른 아군 선원 모두에게 체력 +1.',
+    onPlay: (g, self) => g.me.board.filter((c) => c.uid !== self.uid).forEach((c) => g.buff(c.uid, 0, 1)),
+  },
 };
 
 // skill: 리더 스킬. 한 턴에 한 번, 바람을 써서 쓴다.
@@ -657,6 +754,26 @@ export const FACTIONS = {
       name: '손뼉 연성', art: '🏛️', cost: 2, summons: true, discards: true,
       text: '손패에서 가장 싼 카드 1장을 버리고 돌벽(0/3 수호)을 세운다. 카드 1장을 뽑는다.',
       effect: (g) => { if (g.exchange()) { g.summon('stonewall', 1); g.draw(1); } },
+    },
+  },
+  surgeon: {
+    name: '잠수함 외과단',
+    emblem: '🩺',
+    desc: '수술형. 물속에 숨어 다친 선원을 고치고, 적의 공격력과 체력을 뒤바꾼다.',
+    skill: {
+      name: '메스', art: '🔪', cost: 2, target: 'foeCrew',
+      text: '적 선원 하나에게 1 피해. 무작위 아군 선원 체력 +1.',
+      effect: (g, t) => { g.damageCrew(t, 1); const a = g.randomAllyCrew(); if (a) g.buff(a.uid, 0, 1); },
+    },
+  },
+  hero: {
+    name: '히어로 협회',
+    emblem: '👊',
+    desc: '역전형. 맞으면서 강해지고, 끝판에 한 방으로 끝낸다.',
+    skill: {
+      name: '히어로 훈련', art: '🏋️', cost: 2, target: 'allyCrew',
+      text: '아군 선원 하나에게 공격력 +1, 체력 +1.',
+      effect: (g, t) => g.buff(t, 1, 1),
     },
   },
 };
