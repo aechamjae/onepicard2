@@ -421,7 +421,7 @@ export const CARDS = {
     onPlay: (g) => g.freezeAllFoes(),
   },
   jarul: {
-    name: '야를', attr: 'ice', tier: 'main', faction: 'frost', type: 'crew', cost: 8, atk: 6, hp: 10, art: '🧙‍♂️', keywords: ['guard', 'chill'],
+    name: '야를', attr: 'ice', tier: 'main', faction: 'frost', type: 'crew', cost: 8, atk: 6, hp: 10, art: '👴', keywords: ['guard', 'chill'],
     text: '산수염. 눈 덮인 엘바프의 거인 영웅.',
   },
   camel: {
@@ -553,7 +553,7 @@ export const CARDS = {
     onPlay: (g) => g.me.board.filter((c) => hasKw(c, 'grow')).forEach((c) => g.buff(c.uid, 1, 1)),
   },
   ironman: {
-    name: '아이언맨', attr: 'bolt', tier: 'main', faction: 'clock', type: 'crew', cost: 5, atk: 4, hp: 5, art: '⚛️',
+    name: '아이언맨', attr: 'bolt', tier: 'main', faction: 'clock', type: 'crew', cost: 5, atk: 4, hp: 5, art: '🦸‍♂️',
     text: '아크 원자로로 움직이는 강철 슈트. 등장: 모든 적 선원에게 1 피해.',
     onPlay: (g) => g.damageAllFoes(1),
   },
@@ -612,7 +612,7 @@ export const CARDS = {
     text: '번개를 맞고 깨어난 괴물.',
   },
   nemo: {
-    name: '네모 함장', attr: 'water', tier: 'main', faction: 'surgeon', type: 'crew', cost: 6, atk: 4, hp: 5, art: '🤿', keywords: ['submerge'],
+    name: '네모 함장', attr: 'water', tier: 'main', faction: 'surgeon', type: 'crew', cost: 6, atk: 4, hp: 5, art: '👳‍♂️', keywords: ['submerge'],
     text: '잠수함 노틸러스의 함장. 등장: 서로 다른 무작위 적 선원 둘에게 2 피해.',
     onPlay: (g) => pickFoes(g, 2).forEach((uid) => g.damageCrew(uid, 2)),
   },
@@ -686,7 +686,7 @@ export const CARDS = {
     text: '등장: 공격력이 가장 높은 적 선원이 겁먹어 다음 턴에 공격할 수 없다.',
     onPlay: (g) => { const t = topFoe(g); if (t) g.freeze(t.uid, 'fear'); },
   },
-  iaian: { name: '이아이안', attr: 'steel', tier: 'unique', faction: 'hero', type: 'crew', cost: 3, atk: 3, hp: 3, art: '⛩️', keywords: ['slash'], text: '' },
+  iaian: { name: '이아이안', attr: 'steel', tier: 'unique', faction: 'hero', type: 'crew', cost: 3, atk: 3, hp: 3, art: '🗡️', keywords: ['slash'], text: '' },
   fubuki: {
     name: '후부키', attr: 'grass', tier: 'unique', faction: 'hero', type: 'crew', cost: 4, atk: 3, hp: 4, art: '🍃',
     text: '등장: 다른 아군 선원 모두에게 체력 +1.',
