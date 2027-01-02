@@ -421,7 +421,7 @@ export const CARDS = {
     onPlay: (g) => g.freezeAllFoes(),
   },
   jarul: {
-    name: '야를', attr: 'ice', tier: 'main', faction: 'frost', type: 'crew', cost: 8, atk: 6, hp: 10, art: '👴', keywords: ['guard', 'chill'],
+    name: '야를', attr: 'ice', tier: 'main', faction: 'frost', type: 'crew', cost: 8, atk: 6, hp: 10, art: '👨‍🦳', keywords: ['guard', 'chill'],
     text: '산수염. 눈 덮인 엘바프의 거인 영웅.',
   },
   camel: {
@@ -442,7 +442,7 @@ export const CARDS = {
     text: '',
   },
   jorul: {
-    name: '요를', attr: 'water', tier: 'unique', faction: 'frost', type: 'crew', cost: 5, atk: 5, hp: 6, art: '👨‍🦳', keywords: ['guard'],
+    name: '요를', attr: 'water', tier: 'unique', faction: 'frost', type: 'crew', cost: 5, atk: 5, hp: 6, art: '👴', keywords: ['guard'],
     text: '폭포수염.',
   },
 
