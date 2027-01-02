@@ -1047,7 +1047,7 @@ button.stats-row { min-height: 2.5rem; }
 .coach-bubble .doit { margin-top: 0; }
 @media (max-height: 520px) { .coach-bubble { width: min(20rem, calc(100vw - 1.5rem)); padding: .5625rem .75rem .5rem; font-size: .82rem; line-height: 1.42; } .coach-bubble .nav { margin-top: .3125rem; } }
 
-/* 글꼴에 흑백 그림 글자가 들어 있는 이모지(⚾ 등)도 색이 있는 그림으로 나오게 */
+/* 글꼴에 흑백 그림 글자가 들어 있는 이모지(⚔️ 등)도 색이 있는 그림으로 나오게 */
 .emoji, .emblem, .art-icon { font-family: 'Apple Color Emoji', 'Segoe UI Emoji', 'Noto Color Emoji', sans-serif; }
 
 /* ── 화면 꽉 채우기 ──

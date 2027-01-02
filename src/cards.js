@@ -421,7 +421,7 @@ export const CARDS = {
     onPlay: (g) => g.freezeAllFoes(),
   },
   jarul: {
-    name: '야를', attr: 'ice', tier: 'main', faction: 'frost', type: 'crew', cost: 8, atk: 6, hp: 10, art: '🪓', keywords: ['guard', 'chill'],
+    name: '야를', attr: 'ice', tier: 'main', faction: 'frost', type: 'crew', cost: 8, atk: 6, hp: 10, art: '🧙‍♂️', keywords: ['guard', 'chill'],
     text: '산수염. 눈 덮인 엘바프의 거인 영웅.',
   },
   camel: {
@@ -442,7 +442,7 @@ export const CARDS = {
     text: '',
   },
   jorul: {
-    name: '요를', attr: 'water', tier: 'unique', faction: 'frost', type: 'crew', cost: 5, atk: 5, hp: 6, art: '🛡️', keywords: ['guard'],
+    name: '요를', attr: 'water', tier: 'unique', faction: 'frost', type: 'crew', cost: 5, atk: 5, hp: 6, art: '👨‍🦳', keywords: ['guard'],
     text: '폭포수염.',
   },
 
@@ -650,15 +650,15 @@ export const CARDS = {
 
   // ── 👊 히어로 협회 ──
   metalbat: {
-    name: '금속 배트', attr: 'steel', tier: 'main', faction: 'hero', type: 'crew', cost: 4, atk: 3, hp: 5, art: '⚾', rage: 3,
+    name: '금속 배트', attr: 'steel', tier: 'main', faction: 'hero', type: 'crew', cost: 4, atk: 3, hp: 5, art: '🏏', rage: 3,
     text: '기합으로 싸우는 불량배 히어로. 피해를 받고 버티거나 보호막이 깨질 때마다 공격력 +1(최대 3번).',
   },
   atomicsamurai: {
-    name: '아토믹 사무라이', attr: 'steel', tier: 'main', faction: 'hero', type: 'crew', cost: 5, atk: 5, hp: 5, art: '🗡️', keywords: ['slash'],
+    name: '아토믹 사무라이', attr: 'steel', tier: 'main', faction: 'hero', type: 'crew', cost: 5, atk: 5, hp: 5, art: '⚔️', keywords: ['slash'],
     text: '눈 깜짝할 사이에 베는 검객 히어로.',
   },
   genos: {
-    name: '제노스', attr: 'fire', tier: 'main', faction: 'hero', type: 'crew', cost: 6, atk: 5, hp: 5, art: '🤖', keywords: ['scorch'],
+    name: '제노스', attr: 'fire', tier: 'main', faction: 'hero', type: 'crew', cost: 6, atk: 5, hp: 5, art: '🦿', keywords: ['scorch'],
     text: '사이타마의 사이보그 제자. 등장: 공격력이 가장 높은 적 선원에게 3 피해.',
     onPlay: (g) => { const t = topFoe(g); if (t) g.damageCrew(t.uid, 3); },
   },
@@ -668,7 +668,7 @@ export const CARDS = {
     onPlay: (g) => g.damageAllFoes(2),
   },
   saitama: {
-    name: '사이타마', attr: 'fire', tier: 'main', faction: 'hero', type: 'crew', cost: 8, atk: 6, hp: 8, art: '👊', keywords: ['onepunch', 'shield'],
+    name: '사이타마', attr: 'fire', tier: 'main', faction: 'hero', type: 'crew', cost: 8, atk: 6, hp: 8, art: '👨‍🦲', keywords: ['onepunch', 'shield'],
     text: '취미로 히어로를 하는 사람.',
   },
   zenko: {
