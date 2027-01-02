@@ -92,7 +92,7 @@ test('턴 끝, 유언, 재료 효과에는 붙지 않는다', () => {
   const will = board([def('t_will', { attr: 'water', atk: 0, hp: 1, onDeath: hit })], ['t_fire']);
   attack(will.s, will.me[0], will.foe[0]);
   assert.equal(will.s.players[0].board.length, 0);
-  assert.equal(will.foe[0].hp, 9);
+  assert.equal(will.foe[0].hp, 10 - 2 - 1); // 공격의 +2와 유언의 1. 유언에는 +2가 없다
   const mat = board([], ['t_fire']);
   mat.s.players[0].hand.push({ uid: 999999, defId: def('z_mat', { type: 'tactic', attr: 'water', keywords: ['material'], effect: () => {}, onDiscard: hit }) });
   play(mat.s, tactic('z_pay', { effect: (g) => g.exchange() }), mat.foe[0]);
@@ -134,10 +134,24 @@ test('보호막은 +2까지 통째로 막고, 탄성은 더한 값에서 줄인�
   assert.equal(foe[1].hp, 10 - (2 + 2 - 1));
 });
 
-test('원래 피해가 0이면 붙지 않고, 피해 없는 효과에도 붙지 않는다', () => {
-  const { s, me, foe } = board([def('t_zero', { attr: 'water', atk: 0 })], ['t_fire']);
-  assert.equal(strongBonus(me[0], foe[0]), 0);
+test('공격력이 0인 선원의 공격에도 붙고, 반격과 배 공격에는 붙지 않는다', () => {
+  const { s, me, foe } = board([def('t_zero', { attr: 'water', atk: 0 }), 't_zero'], ['t_fire', 't_grass']);
+  assert.deepEqual([strongBonus(me[0], foe[0]), strongBonus(me[0], foe[1])], [2, 0]);
   attack(s, me[0], foe[0]);
+  assert.deepEqual([foe[0].hp, strongs(s).length], [8, 1]);
+  attack(s, me[1], foe[1]);
+  assert.deepEqual([foe[1].hp, strongs(s).length], [10, 0]);
+  const b = board(['t_fire', 't_zero'], [def('t_zero_guard', { attr: 'water', atk: 0 })]);
+  attack(b.s, b.me[0], b.foe[0]);
+  assert.equal(b.me[0].hp, 10);
+  const c = board(['t_zero'], []);
+  const { hull } = c.s.players[1];
+  assert.equal(applyAction(c.s, { type: 'attack', attacker: c.me[0].uid, target: 'ship' }), null);
+  assert.equal(c.s.players[1].hull, hull);
+});
+
+test('피해 없는 효과에는 붙지 않는다', () => {
+  const { s, foe } = board([], ['t_fire']);
   const none = tactic('z_none', { effect: (g, t) => g.damageCrew(t, 0) });
   play(s, none, foe[0]);
   const bind = tactic('z_bind', { noDamage: true, effect: (g, t) => { g.freeze(t, 'anchor'); g.buff(t, -1, 0); } });

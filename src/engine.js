@@ -341,11 +341,11 @@ function heal(s, p, n) {
 const attackPower = (a, target) => a.atk + (a.tension || 0) + (hasKeyword(a, 'odm') && target.hp >= a.atk ? 2 : 0);
 
 // source로 적 선원 target을 골라 때리면 더해지는 피해(2 또는 0). 엔진, 화면 미리보기, AI가 모두 이것을 쓴다.
-// source: 갑판의 선원(공격), 또는 손패 카드나 defId(적 하나를 고르는 카드). 피해를 주지 않는 선원과 카드(noDamage)는 0.
+// source: 갑판의 선원(공격), 또는 손패 카드나 defId(적 하나를 고르는 카드). 공격력이 0인 선원에게도 붙고, 피해를 주지 않는 카드(noDamage)는 0.
 export function strongBonus(source, target) {
   const d = CARDS[source.defId ?? source];
   if (!isStrong(d.attr, CARDS[target.defId].attr)) return 0;
-  const hits = source.atk !== undefined ? attackPower(source, target) > 0 : d.target === 'foeCrew' && !d.noDamage;
+  const hits = source.atk !== undefined || (d.target === 'foeCrew' && !d.noDamage);
   return hits ? RULES.strongDamage : 0;
 }
 
